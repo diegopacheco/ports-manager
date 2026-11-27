@@ -1,25 +1,30 @@
 import { useEffect, useRef } from "react";
 import { HARBOR, harborRects } from "./harbor";
 
-export function HarborScene() {
-  const ref = useRef<HTMLCanvasElement>(null);
+export function useHarborBackground<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
   useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+    const el = ref.current;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!el || !ctx) return;
+    let painted = 0;
     const paint = () => {
-      canvas.width = Math.max(1, Math.ceil(canvas.clientWidth / HARBOR.scale));
+      const width = Math.max(1, Math.ceil(el.clientWidth / HARBOR.scale));
+      if (width === painted) return;
+      painted = width;
+      canvas.width = width;
       canvas.height = HARBOR.rows;
-      ctx.imageSmoothingEnabled = false;
-      for (const r of harborRects(canvas.width)) {
+      for (const r of harborRects(width)) {
         ctx.fillStyle = r.color;
         ctx.fillRect(r.x, r.y, r.w, r.h);
       }
+      el.style.backgroundImage = `url(${canvas.toDataURL()})`;
     };
     paint();
     const observer = new ResizeObserver(paint);
-    observer.observe(canvas);
+    observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  return <canvas ref={ref} className="harbor" aria-hidden="true" />;
+  return ref;
 }

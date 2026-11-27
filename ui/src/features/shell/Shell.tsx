@@ -2,7 +2,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 import { Badge } from "../../components/Badge";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
-import { HarborScene } from "../../components/HarborScene";
+import { useHarborBackground } from "../../components/HarborScene";
 import { desktop } from "../../desktop";
 import { useHealth, useScan } from "../catalog/hooks";
 import { DockRail, useDockPadding } from "../panels/DockRail";
@@ -12,10 +12,10 @@ export function Shell() {
   const health = useHealth();
   const scan = useScan();
   const pad = useDockPadding();
+  const harbor = useHarborBackground<HTMLElement>();
   return (
     <div className={`app ${pad.left ? "pad-left" : ""} ${pad.right ? "pad-right" : ""}`}>
-      <header className="topbar" onDoubleClick={(e) => e.target === e.currentTarget && desktop.toggleMaximize()}>
-        <HarborScene />
+      <header ref={harbor} className="topbar" onDoubleClick={(e) => e.target === e.currentTarget && desktop.toggleMaximize()}>
         <img src="./logo.svg" alt="" className="logo" width={28} height={28} />
         <div className="brand">
           <strong>Ports Manager</strong>
