@@ -1,0 +1,15 @@
+{
+  "name": "pmctl",
+  "private": true,
+  "type": "module",
+  "bin": { "pmctl": "dist/pmctl" },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "build": "bun build src/main.ts --compile --outfile dist/pmctl"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,41 @@
+# ports-manager Python SDK
+
+Python 3 client for the ports-manager backend. Standard library only.
+
+## Install
+
+```
+pip install .
+```
+
+## Usage
+
+```python
+from ports_manager import Client
+
+client = Client()
+for entry in client.list_ports():
+    print(entry.port, entry.app, entry.source)
+print(client.next_free_port("my-app").port)
+```
+
+The base URL defaults to `http://127.0.0.1:4747`, can be set with `PM_URL` or `Client("http://host:port")`.
+HTTP errors raise `PortsManagerError` with `status` and `body`.
+
+## Build
+
+```
+python3 -m compileall -q ports_manager
+```
+
+## Test
+
+```
+python3 -m unittest discover -s tests -v
+```
+
+## Check
+
+```
+python3 -m ports_manager.check
+```

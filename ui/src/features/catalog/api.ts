@@ -1,0 +1,43 @@
+import {
+  parseAppInfo,
+  parseApps,
+  parseClusters,
+  parseContainer,
+  parseContainerDetail,
+  parseContainerHistory,
+  parseContainers,
+  parseHealth,
+  parseHistory,
+  parseKillResult,
+  parseListeners,
+  parseModeBody,
+  parsePortInfo,
+  parseRegistry,
+  parseRegistryEntry,
+  parseReservation,
+} from "../../../../contract/parse";
+import type { Engine, Mode } from "../../../../contract/types";
+import { http } from "../../http";
+
+export const catalogApi = {
+  health: () => http.get("/v1/health", parseHealth),
+  ports: () => http.get("/v1/ports", parseListeners),
+  port: (port: number) => http.get(`/v1/ports/${port}`, parsePortInfo),
+  apps: () => http.get("/v1/apps", parseApps),
+  app: (name: string) => http.get(`/v1/apps/${encodeURIComponent(name)}`, parseAppInfo),
+  history: (limit: number) => http.get(`/v1/history?limit=${limit}`, parseHistory),
+  registry: () => http.get("/v1/registry", parseRegistry),
+  clusters: () => http.get("/v1/clusters", parseClusters),
+  mode: () => http.get("/v1/mode", parseModeBody),
+  setMode: (mode: Mode) => http.put("/v1/mode", { mode }, parseModeBody),
+  next: (app: string) => http.post("/v1/ports/next", { app }, parseReservation),
+  register: (app: string, port: number) => http.post("/v1/registry", { app, port }, parseRegistryEntry),
+  release: (port: number) => http.delete(`/v1/registry/${port}`),
+  kill: (port: number, force: boolean) => http.post(`/v1/ports/${port}/kill`, { force }, parseKillResult),
+  scan: () => http.post("/v1/scan", {}, parseHealth),
+  containers: () => http.get("/v1/containers", parseContainers),
+  container: (engine: Engine, id: string) => http.get(`/v1/containers/${engine}/${encodeURIComponent(id)}`, parseContainerDetail),
+  stopContainer: (engine: Engine, id: string) => http.post(`/v1/containers/${engine}/${encodeURIComponent(id)}/stop`, {}, parseContainer),
+  deleteImage: (engine: Engine, image: string, force: boolean) => http.post(`/v1/images/${engine}/delete`, { image, force }, () => undefined),
+  containerHistory: (limit: number) => http.get(`/v1/containers/history?limit=${limit}`, parseContainerHistory),
+};

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" width="1000" height="540" font-family="Caveat, 'Comic Sans MS', 'Chalkboard SE', cursive">
+  <defs>
+    <filter id="wobble"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2b2f4a"/></marker>
+  </defs>
+  <rect width="1000" height="540" fill="#fffdf8"/>
+  <g filter="url(#wobble)">
+  <rect x="30" y="40" width="200" height="76" rx="14" fill="#ffe3ec" stroke="#2b2f4a" stroke-width="2"/>
+  <text x="130" y="74" text-anchor="middle" font-size="25" fill="#1f2440">Tray app</text>
+  <text x="130" y="100" text-anchor="middle" font-size="18" fill="#4a4f6e">Electron + React</text>
+  <rect x="270" y="40" width="200" height="76" rx="14" fill="#e3f0ff" stroke="#2b2f4a" stroke-width="2"/>
+  <text x="370" y="74" text-anchor="middle" font-size="25" fill="#1f2440">SDKs</text>
+  <text x="370" y="100" text-anchor="middle" font-size="18" fill="#4a4f6e">11 languages</text>
+  <rect x="510" y="40" width="200" height="76" rx="14" fill="#e6f7ea" stroke="#2b2f4a" stroke-width="2"/>
+  <text x="610" y="74" text-anchor="middle" font-size="25" fill="#1f2440">pmctl CLI</text>
+  <text x="610" y="100" text-anchor="middle" font-size="18" fill="#4a4f6e">does all the UI does</text>
+  <rect x="750" y="40" width="220" height="76" rx="14" fill="#fff2cc" stroke="#2b2f4a" stroke-width="2"/>
+  <text x="860" y="74" text-anchor="middle" font-size="25" fill="#1f2440">Agent skill</text>
+  <text x="860" y="100" text-anchor="middle" font-size="18" fill="#4a4f6e">claude codex cursor agy</text>
+  <path d="M750 78 L714 78" stroke="#2b2f4a" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+  <rect x="250" y="214" width="500" height="96" rx="14" fill="#ece6ff" stroke="#2b2f4a" stroke-width="2"/>
+  <text x="500" y="258" text-anchor="middle" font-size="25" fill="#1f2440">Backend API  :4747/v1</text>
+  <text x="500" y="284" text-anchor="middle" font-size="18" fill="#4a4f6e">Bun, one thread + mutex = no port conflicts</text>
+  <path d="M130 116 L330 210" stroke="#2b2f4a" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+  <path d="M370 116 L430 210" stroke="#2b2f4a" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+  <path d="M610 116 L570 210" stroke="#2b2f4a" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+  <text x="195" y="170" text-anchor="middle" font-size="18" fill="#6b5bd6">JSON</text>
+  <text x="375" y="170" text-anchor="middle" font-size="18" fill="#6b5bd6">TSV</text>
+  <text x="625" y="170" text-anchor="middle" font-size="18" fill="#6b5bd6">JSON</text>
+  <rect x="30" y="410" width="200" height="90" rx="14" fill="#e7f7f7" stroke="#2b2f4a" stroke-width="2"/>
+  <text x="130" y="451" text-anchor="middle" font-size="25" fill="#1f2440">lsof</text>
+  <text x="130" y="477" text-anchor="middle" font-size="18" fill="#4a4f6e">host ports every 3s</text>
+  <rect x="270" y="410" width="200" height="90" rx="14" fill="#e3f0ff" stroke="#2b2f4a" stroke-width="2"/>
+  <text x="370" y="451" text-anchor="middle" font-size="25" fill="#1f2440">kubectl</text>
+  <text x="370" y="477" text-anchor="middle" font-size="18" fill="#4a4f6e">kind + minikube 15s</text>
+  <rect x="510" y="410" width="200" height="90" rx="14" fill="#ffe9dc" stroke="#2b2f4a" stroke-width="2"/>
+  <text x="610" y="451" text-anchor="middle" font-size="25" fill="#1f2440">containers</text>
+  <text x="610" y="477" text-anchor="middle" font-size="18" fill="#4a4f6e">podman + docker, 5s</text>
+  <rect x="750" y="410" width="220" height="90" rx="14" fill="#f4ebff" stroke="#2b2f4a" stroke-width="2"/>
+  <text x="860" y="451" text-anchor="middle" font-size="25" fill="#1f2440">SQLite catalog</text>
+  <text x="860" y="477" text-anchor="middle" font-size="18" fill="#4a4f6e">registry + history</text>
+  <path d="M330 310 L140 406" stroke="#2b2f4a" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+  <path d="M440 310 L370 406" stroke="#2b2f4a" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+  <path d="M560 310 L610 406" stroke="#2b2f4a" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+  <path d="M680 310 L850 406" stroke="#2b2f4a" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+  </g>
+</svg>

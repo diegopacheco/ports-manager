@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ports-manager"
+version = "0.1.0"
+description = "Python client for the ports-manager backend"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+check = "ports_manager.check:main"
+
+[tool.setuptools]
+packages = ["ports_manager"]

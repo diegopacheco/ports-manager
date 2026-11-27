@@ -1,0 +1,12 @@
+[package]
+name = "ports-manager"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Rust client for the ports-manager backend"
+
+[dependencies]
+
+[[bin]]
+name = "check"
+path = "src/bin/check.rs"

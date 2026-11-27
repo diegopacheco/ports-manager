@@ -1,0 +1,20 @@
+{
+  "name": "ports-manager-desktop",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "bun build src/main.ts --target=node --format=esm --external electron --outfile dist/main.js && bun build src/preload.ts --target=node --format=cjs --external electron --outfile dist/preload.cjs",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@types/node": "26.6.11",
+    "electron": "45.5.0",
+    "typescript": "7.0.2"
+  },
+  "trustedDependencies": [
+    "electron"
+  ]
+}

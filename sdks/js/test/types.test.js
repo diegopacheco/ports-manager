@@ -1,0 +1,67 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { ParseError, parseEntries, parseReservation, validatePort } from "../src/types.js";
+import { Client } from "../src/client.js";
+
+const BODY = "5000\ttcp\t*\t698\tControlCenter\tControlCenter\thost\t-\t-\n30080\ttcp\t10.96.0.5\t-\tsvc/NodePort\tweb\tkind\tdev\tshop\n";
+const eq = (a, b) => assert.deepStrictEqual(a, b);
+const throws = (fn, type) => assert.throws(fn, type);
+const rejects = (p, type) => assert.rejects(p, type);
+
+describe("parseEntries", () => {
+  test("parses host and cluster lines", () => {
+    eq(parseEntries(BODY), [
+      { port: 5000, protocol: "tcp", address: "*", pid: 698, process: "ControlCenter", app: "ControlCenter", source: "host", cluster: null, namespace: null },
+      { port: 30080, protocol: "tcp", address: "10.96.0.5", pid: null, process: "svc/NodePort", app: "web", source: "kind", cluster: "dev", namespace: "shop" },
+    ]);
+  });
+
+  test("dash means null only for optional fields", () => {
+    const [entry] = parseEntries("80\ttcp\t-\t-\t-\t-\tminikube\t-\t-\n");
+    eq([entry.pid, entry.cluster, entry.namespace, entry.address], [null, null, null, "-"]);
+  });
+
+  test("empty body is an empty list", () => {
+    eq(parseEntries(""), []);
+  });
+
+  test("malformed lines are rejected", () => {
+    for (const line of [
+      "5000\ttcp\t*\t698\tControlCenter\tControlCenter\thost\t-\n",
+      "5000\ttcp\t*\t698\tControlCenter\tControlCenter\thost\t-\t-\textra\n",
+      "abc\ttcp\t*\t698\tp\ta\thost\t-\t-\n",
+      "80\ttcp\t*\tx1\tp\ta\thost\t-\t-\n",
+      "80\ttcp\t*\t1\tp\ta\tdocker\t-\t-\n",
+    ]) {
+      throws(() => parseEntries(line), ParseError);
+    }
+  });
+});
+
+describe("parseReservation", () => {
+  test("parses port and app", () => {
+    eq(parseReservation("4100\tsdk\n"), { port: 4100, app: "sdk" });
+  });
+
+  test("malformed reservation is rejected", () => {
+    for (const body of ["", "4100\n", "x\tapp\n", "1\ta\n2\tb\n"]) {
+      throws(() => parseReservation(body), ParseError);
+    }
+  });
+});
+
+describe("validatePort", () => {
+  test("accepts bounds", () => {
+    eq([validatePort(1), validatePort(65535)], [1, 65535]);
+  });
+
+  test("rejects out of range and non integers", () => {
+    for (const port of [0, -1, 65536, 1.5, Number.NaN]) {
+      throws(() => validatePort(port), RangeError);
+    }
+  });
+
+  test("getPort validates before any request", async () => {
+    await rejects(new Client("http://127.0.0.1:1").getPort(0), RangeError);
+  });
+});

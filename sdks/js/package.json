@@ -1,0 +1,17 @@
+{
+  "name": "ports-manager",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": "./src/index.js",
+  "bin": {
+    "check": "./bin/check.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node --check src/types.js && node --check src/client.js && node --check src/index.js && node --check bin/check.js",
+    "test": "node --test",
+    "check": "node bin/check.js"
+  }
+}
