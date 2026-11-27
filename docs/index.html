@@ -349,6 +349,8 @@ if(k==='c'&&!reduce){ln.appendChild(cur);for(const ch of s){cur.before(ch);await
 const last=document.createElement('span');last.className='ln c';last.appendChild(cur);b.appendChild(last)}
 const tio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){tio.unobserve(e.target);play(e.target,scripts[e.target.id])}}),{threshold:.3});
 document.querySelectorAll('.term').forEach(t=>tio.observe(t));</script>
+<style>.seafloor{display:block;width:100%;height:auto;aspect-ratio:320/44;image-rendering:pixelated;margin-top:40px}</style>
+<canvas class="seafloor" data-sea aria-hidden="true"></canvas>
 <script>const LAND={"sky":["#dfe7ee","#e7ecef","#eef0ef","#f2f3f1","#f4f5f3"],"skyH":188,"sun":[60,110,12],"sunCol":"#fff0d6","glow":"#f8efe2","clouds":[[150,98,2],[250,118,1],[90,140,1]],"cloudCol":"#ffffff","hills":[["#cfd9cc",178,7,0.035,1],["#b3c7b1",188,6,0.05,2],["#94b39a",198,4,0.07,3]],"sea":["#8fb3c9","#d2e2ea"],"seaY":208,"dock":"#c9b08a","dockShade":"#9a7d58","cont":["#ff7a1a","#f2c14e","#5aa58a","#5c7fb8"],"crane":"#f2c14e","rope":"#3b3a40","hull":"#5c7fb8","cabin":"#fff","rock":"#a9a39a","light1":"#ff7a1a","light2":"#fff","lamp":"#ffd84a","roofL":"#3b3a40","birds":[[200,140],[212,136],[224,142]],"bird":"#3b3a40","H":240,"isles":[]};
 function land(cv,L,t=0){const W=320,H=L.H||170;if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;const c=cv.getContext("2d");c.imageSmoothingEnabled=false;
 const n=L.sky.length;for(let i=0;i<n;i++){c.fillStyle=L.sky[i];c.fillRect(0,Math.floor(i*L.skyH/n),W,Math.ceil(L.skyH/n)+1)}c.fillStyle=L.sky[n-1];c.fillRect(0,L.skyH,W,H-L.skyH);
@@ -372,5 +374,21 @@ r(268,sy-2,26,6,L.rock);for(let z=0;z<9;z++)r(277,sy-4-z*3,6,3,z%2?L.light1:L.li
 if(L.beam){c.fillStyle=L.beam;for(let i=0;i<30;i++)c.fillRect(250-i*2,sy-31+Math.round(i*.3),2,1+Math.round(i*.15))}
 c.fillStyle=L.bird||"#2b1d2f";(L.birds||[]).forEach(([x0,y0],i)=>{const x=Math.round(((x0+t*7)%(W+40)+W+40)%(W+40))-20,y=y0+Math.round(Math.sin(t*0.9+i)*3),up=Math.floor(t*5+i)%2;if(up){c.fillRect(x,y-1,1,1);c.fillRect(x+1,y,1,1);c.fillRect(x+2,y+1,1,1);c.fillRect(x+3,y,1,1);c.fillRect(x+4,y-1,1,1)}else{c.fillRect(x,y,2,1);c.fillRect(x+2,y+1,1,1);c.fillRect(x+3,y,2,1)}})}
 document.querySelectorAll("canvas[data-land]").forEach(cv=>{land(cv,LAND);if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;let last=0;const tick=(ms)=>{if(ms-last>83){last=ms;land(cv,LAND,ms/1000)}requestAnimationFrame(tick)};requestAnimationFrame(tick)});
-</script></body>
+</script><script>function sea(cv,t=0){const W=320,H=44;if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;const c=cv.getContext("2d");c.imageSmoothingEnabled=false;const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)};
+const water=["#8fb3c9","#7ea6bf","#6c97b5","#5b88aa","#4c799e","#3f6b91"];water.forEach((col,i)=>r(0,Math.floor(i*H/water.length),W,Math.ceil(H/water.length)+1,col));
+for(let i=0;i<4;i++){c.fillStyle="rgba(255,255,255,.06)";const x=40+i*80+Math.sin(t*0.3+i)*6;for(let y=0;y<34;y++)c.fillRect(Math.round(x+y*0.5),y,4,1)}
+for(let i=0;i<26;i++){const y=((38-((t*(4+i%4)+i*13)%40))+40)%40,x=(i*47)%W+Math.round(Math.sin(t*2+i)*1);r(x,y,1,1,"#b9d3e2")}
+for(let x=0;x<W;x++){const top=Math.round(37+1.2*Math.sin(x*0.09)+0.8*Math.sin(x*0.23+1));r(x,top,1,H-top,"#c9b08a")}
+for(let i=0;i<20;i++)r((i*53)%W,40+(i%2),2,1,"#9a7d58");
+for(let i=0;i<14;i++){const bx=8+(i*23)%(W-10),h=6+(i*3)%7;for(let k=0;k<h;k++)r(bx+Math.round(Math.sin(t*1.5+k*0.6+i)*1),37-k,1,1,k%3===0?"#94b39a":"#5aa58a")}
+const fish=(x,y,col,flip)=>{r(x,y,5,3,col);r(x+(flip?5:-2),y,2,1,col);r(x+(flip?5:-2),y+2,2,1,col);r(x+(flip?1:3),y+1,1,1,"#1f2a26")};
+const loop=(v)=>((v%(W+40))+W+40)%(W+40)-20;
+fish(loop(30+t*10),10+Math.round(Math.sin(t)*2),"#ff7a1a",false);fish(loop(50+t*10),15+Math.round(Math.sin(t+1)*2),"#f2c14e",false);fish(loop(70+t*10),12+Math.round(Math.sin(t+2)*2),"#ff7a1a",false);
+fish(loop(260-t*14),7+Math.round(Math.sin(t*1.3)*2),"#5aa58a",true);fish(loop(200-t*8),24,"#f2c14e",true);
+const sx=140+Math.round(Math.sin(t*0.4)*20),sy=17+Math.round(Math.sin(t*1.2));r(sx,sy,22,7,"#f2c14e");r(sx+1,sy-1,20,1,"#f2c14e");r(sx+1,sy+7,20,1,"#f2c14e");r(sx+7,sy-5,5,4,"#f2c14e");r(sx+9,sy-8,1,3,"#3b3a40");r(sx+9,sy-8,3,1,"#3b3a40");
+for(const px of [3,9,15]){r(sx+px,sy+2,3,3,"#3b3a40");r(sx+px+1,sy+3,1,1,"#8fd3ff")}r(sx-2,sy+2,2,4,"#3b3a40");r(sx-3,sy+(Math.floor(t*8)%2?2:4),1,2,"#d2e2ea");
+const cx=60+Math.round(((t*3)%60)<30?(t*3)%30:30-((t*3)%30));r(cx,36,6,2,"#ff7a1a");r(cx-1,35,1,1,"#ff7a1a");r(cx+6,35,1,1,"#ff7a1a");r(cx+1,35,1,1,"#1f2a26");r(cx+4,35,1,1,"#1f2a26");
+r(270,32,12,5,"#9a7d58");r(270,30,12,2,"#7a5f40");r(270,34,12,1,"#f2c14e");r(275,33,2,2,"#ffd84a");if(Math.floor(t*2)%2){r(272,28,1,1,"#ffd84a");r(279,27,1,1,"#ffd84a")}}
+document.querySelectorAll("canvas[data-sea]").forEach(cv=>{sea(cv);if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;let last=0;const tick=ms=>{if(ms-last>83){last=ms;sea(cv,ms/1000)}requestAnimationFrame(tick)};requestAnimationFrame(tick)});</script>
+</body>
 </html>
