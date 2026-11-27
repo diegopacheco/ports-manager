@@ -6,7 +6,10 @@ fun main() {
     try {
         val client = PortsManagerClient()
         println(client.listPorts().size)
-        println("reserved ${client.nextFreePort("sdk-kotlin").port}")
+        val reservation = client.nextFreePort("sdk-kotlin")
+        println("reserved ${reservation.port}")
+        client.setProductionPort(reservation.port, 18080)
+        println("resolved ${client.resolvePort("sdk-kotlin")}")
     } catch (e: Exception) {
         System.err.println("check failed: ${e.message}")
         exitProcess(1)

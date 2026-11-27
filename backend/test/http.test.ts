@@ -51,4 +51,31 @@ describe("http api", () => {
     const res = await call(h, "POST", "/v1/ports/5002/kill", { force: true });
     expect(await res.json()).toEqual({ port: 5002, pids: [50], signal: "SIGKILL" });
   });
+
+  test("app port answers in TSV with the normal port, the production port and the app, so SDKs can pick one per environment", async () => {
+    const h = harness();
+    await call(h, "POST", "/v1/registry", { app: "billing", port: 5601, productionPort: 8443 });
+    expect(await (await call(h, "GET", "/v1/apps/billing/port?format=tsv")).text()).toBe("5601\t8443\tbilling\n");
+    expect(await (await call(h, "GET", "/v1/apps/billing/port")).json()).toEqual({ app: "billing", port: 5601, productionPort: 8443 });
+    expect((await call(h, "GET", "/v1/apps/ghost/port")).status).toBe(404);
+  });
+
+  test("PUT production sets the production port of a registered port and refuses unknown or invalid ports", async () => {
+    const h = harness({ from: 5700, to: 5700 });
+    await call(h, "POST", "/v1/ports/next", { app: "orders" });
+    const res = await call(h, "PUT", "/v1/registry/5700/production?format=tsv", { productionPort: 9000 });
+    expect(await res.text()).toBe("5700\t9000\torders\n");
+    expect((await call(h, "PUT", "/v1/registry/5799/production", { productionPort: 9000 })).status).toBe(404);
+    expect((await call(h, "PUT", "/v1/registry/5700/production", {})).status).toBe(400);
+    expect((await call(h, "PUT", "/v1/registry/5700/production", { productionPort: 70000 })).status).toBe(400);
+  });
+
+  test("an invalid production port is rejected before any port is reserved", async () => {
+    const h = harness({ from: 5710, to: 5720 });
+    expect((await call(h, "POST", "/v1/ports/next", { app: "orders", productionPort: 0 })).status).toBe(400);
+    expect(h.catalog.registry()).toEqual([]);
+    const ok = await call(h, "POST", "/v1/ports/next", { app: "orders", productionPort: 8080 });
+    expect(ok.status).toBe(201);
+    expect(h.catalog.registry()[0]?.productionPort).toBe(8080);
+  });
 });

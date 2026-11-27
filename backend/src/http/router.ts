@@ -1,10 +1,10 @@
-import { ContractError, isObj, parseAppName, parseContainerId, parseEngine, parseImageRef, parseModeBody, parsePortNumber } from "../../../contract/parse";
+import { ContractError, isObj, parseAppName, parseContainerId, parseEngine, parseImageRef, parseModeBody, parseOptionalPort, parsePortNumber } from "../../../contract/parse";
 import { SOURCES, type Source } from "../../../contract/types";
 import type { Catalog, Range } from "../catalog/service";
 import type { ContainerService } from "../containers/service";
 import { DomainError, httpStatus } from "../errors";
 import type { Logger } from "../logger";
-import { listenersTsv, reservationTsv } from "./tsv";
+import { appPortTsv, listenersTsv, reservationTsv } from "./tsv";
 
 export const CORRELATION_HEADER = "X-Correlation-Id";
 
@@ -88,7 +88,7 @@ export function createRoutes(catalog: Catalog, containers: ContainerService): re
       pattern: /^\/v1\/ports\/next$/,
       handler: async ({ req, url }) => {
         const b = await body(req);
-        const r = await catalog.nextFree(parseAppName(b["app"] ?? url.searchParams.get("app")), range(b, url));
+        const r = await catalog.nextFree(parseAppName(b["app"] ?? url.searchParams.get("app")), range(b, url), parseOptionalPort(b["productionPort"]));
         return wantsTsv(url) ? tsv(reservationTsv(r)) : json(r, 201);
       },
     },
@@ -119,6 +119,14 @@ export function createRoutes(catalog: Catalog, containers: ContainerService): re
         return wantsTsv(ctx.url) ? tsv(listenersTsv(info.live)) : json(info);
       },
     },
+    {
+      method: "GET",
+      pattern: /^\/v1\/apps\/([^/]+)\/port$/,
+      handler: (ctx) => {
+        const a = catalog.appPort(parseAppName(param(ctx, 0)));
+        return wantsTsv(ctx.url) ? tsv(appPortTsv(a)) : json(a);
+      },
+    },
     { method: "GET", pattern: /^\/v1\/history$/, handler: ({ url }) => json(catalog.history(limit(url))) },
     { method: "GET", pattern: /^\/v1\/registry$/, handler: () => json(catalog.registry()) },
     {
@@ -126,7 +134,16 @@ export function createRoutes(catalog: Catalog, containers: ContainerService): re
       pattern: /^\/v1\/registry$/,
       handler: async ({ req }) => {
         const b = await body(req);
-        return json(await catalog.register(parseAppName(b["app"]), parsePortNumber(b["port"])), 201);
+        return json(await catalog.register(parseAppName(b["app"]), parsePortNumber(b["port"]), parseOptionalPort(b["productionPort"])), 201);
+      },
+    },
+    {
+      method: "PUT",
+      pattern: /^\/v1\/registry\/([^/]+)\/production$/,
+      handler: async (ctx) => {
+        const b = await body(ctx.req);
+        const entry = await catalog.setProductionPort(parsePortNumber(param(ctx, 0)), parsePortNumber(b["productionPort"]));
+        return wantsTsv(ctx.url) ? tsv(appPortTsv(entry)) : json(entry);
       },
     },
     {

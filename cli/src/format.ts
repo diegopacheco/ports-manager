@@ -17,7 +17,8 @@ export const listenersTable = (list: readonly Listener[]) =>
 export const appsTable = (list: readonly AppSummary[]) =>
   table(["APP", "PORTS", "SOURCES", "STATUS"], list.map((a) => [a.app, a.ports.join(","), a.sources.join(","), a.live ? "running" : "stopped"]));
 
-export const registryTable = (list: readonly RegistryEntry[]) => table(["PORT", "APP", "KIND", "SINCE"], list.map((r) => [r.port, r.app, r.kind, r.createdAt]));
+export const registryTable = (list: readonly RegistryEntry[]) =>
+  table(["PORT", "APP", "KIND", "PROD PORT", "SINCE"], list.map((r) => [r.port, r.app, r.kind, r.productionPort, r.createdAt]));
 
 export const eventsTable = (list: readonly HistoryEvent[]) =>
   table(["AT", "EVENT", "PORT", "APP", "SOURCE", "CLUSTER"], list.map((e) => [e.at, e.event, e.port, e.app, e.source, e.cluster]));

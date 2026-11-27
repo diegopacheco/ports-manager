@@ -5,7 +5,10 @@ object Check:
     try
       val client = PortsManagerClient()
       println(client.listPorts().size)
-      println(s"reserved ${client.nextFreePort("sdk-scala").port}")
+      val reservation = client.nextFreePort("sdk-scala")
+      println(s"reserved ${reservation.port}")
+      client.setProductionPort(reservation.port, 18080)
+      println(s"resolved ${client.resolvePort("sdk-scala")}")
     catch
       case e: Exception =>
         System.err.println(s"check failed: ${e.getMessage}")

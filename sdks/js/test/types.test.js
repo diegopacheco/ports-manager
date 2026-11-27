@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { ParseError, parseEntries, parseReservation, validatePort } from "../src/types.js";
+import { PRODUCTION_VARS, ParseError, isProduction, parseAppPort, parseEntries, parseReservation, validatePort } from "../src/types.js";
 import { Client } from "../src/client.js";
 
 const BODY = "5000\ttcp\t*\t698\tControlCenter\tControlCenter\thost\t-\t-\n30080\ttcp\t10.96.0.5\t-\tsvc/NodePort\tweb\tkind\tdev\tshop\n";
@@ -63,5 +63,38 @@ describe("validatePort", () => {
 
   test("getPort validates before any request", async () => {
     await rejects(new Client("http://127.0.0.1:1").getPort(0), RangeError);
+  });
+});
+
+describe("parseAppPort", () => {
+  test("parses the normal port, the production port and the app", () => {
+    eq(parseAppPort("4100\t8080\tsdk\n"), { port: 4100, productionPort: 8080, app: "sdk" });
+  });
+
+  test("malformed app port is rejected", () => {
+    for (const body of ["", "4100\tsdk\n", "4100\tx\tsdk\n", "1\t2\ta\n3\t4\tb\n"]) {
+      throws(() => parseAppPort(body), ParseError);
+    }
+  });
+});
+
+describe("isProduction", () => {
+  test("every supported variable set to prod or production, in any case, means production", () => {
+    for (const name of PRODUCTION_VARS) {
+      for (const value of ["prod", "production", " PROD "]) {
+        eq(isProduction({ [name]: value }), true);
+      }
+    }
+  });
+
+  test("other values and other variables are not production", () => {
+    for (const env of [{}, { ENV: "staging" }, { ENV: "preprod" }, { NODE_ENV: "development" }, { PROD: "true" }]) {
+      eq(isProduction(env), false);
+    }
+  });
+
+  test("setProductionPort validates both ports before any request", async () => {
+    await rejects(new Client("http://127.0.0.1:1").setProductionPort(0, 80), RangeError);
+    await rejects(new Client("http://127.0.0.1:1").setProductionPort(80, 70000), RangeError);
   });
 });

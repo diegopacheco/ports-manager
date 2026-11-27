@@ -1,4 +1,4 @@
-import type { Listener, Reservation } from "../../../contract/types";
+import type { AppPort, Listener, Reservation } from "../../../contract/types";
 
 function cell(v: string | number | null): string {
   if (v === null || v === "") return "-";
@@ -15,4 +15,8 @@ export function listenersTsv(list: readonly Listener[]): string {
 
 export function reservationTsv(r: Reservation): string {
   return `${r.port}\t${cell(r.app)}\n`;
+}
+
+export function appPortTsv(a: AppPort): string {
+  return `${a.port}\t${a.productionPort}\t${cell(a.app)}\n`;
 }

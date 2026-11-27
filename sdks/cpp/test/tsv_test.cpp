@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <iostream>
+#include <map>
 #include <stdexcept>
 
 using namespace portsmanager;
@@ -67,6 +68,24 @@ int main() {
     fails("client rejects port 0 before any request", [] { Client("http://127.0.0.1:1").get_port(0); });
 
     check("json quote", json_quote("a\"b\\c") == "\"a\\\"b\\\\c\"");
+
+    check("app port", parse_app_port("4100\t8080\tsdk-cpp\n") == AppPort{4100, 8080, "sdk-cpp"});
+    fails("app port two fields", [] { parse_app_port("4100\tsdk\n"); });
+    fails("app port bad production port", [] { parse_app_port("4100\tx\tsdk\n"); });
+    fails("app port two lines", [] { parse_app_port("1\t2\ta\n3\t4\tb\n"); });
+    fails("app port empty", [] { parse_app_port(""); });
+
+    for (const char* name : production_vars) {
+        for (const char* value : {"prod", "production", " PROD "}) {
+            std::map<std::string, std::string> env{{name, value}};
+            check(std::string(name) + "=" + value + " is production", is_production([&](const char* k) { return env.count(k) ? env[k].c_str() : nullptr; }));
+        }
+    }
+    for (const auto& env : std::vector<std::map<std::string, std::string>>{{}, {{"ENV", "staging"}}, {{"ENV", "preprod"}}, {{"NODE_ENV", "development"}}, {{"PROD", "true"}}}) {
+        check("not production", !is_production([&](const char* k) { return env.count(k) ? env.at(k).c_str() : nullptr; }));
+    }
+    fails("set production port 0", [] { Client("http://127.0.0.1:1").set_production_port(0, 80); });
+    fails("set production port 70000", [] { Client("http://127.0.0.1:1").set_production_port(80, 70000); });
 
     if (failures > 0) {
         std::cout << "FAILED " << failures << "\n";

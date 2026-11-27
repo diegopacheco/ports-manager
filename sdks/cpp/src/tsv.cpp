@@ -88,6 +88,14 @@ Reservation parse_reservation(const std::string& body) {
     return Reservation{port(f[0]), f[1]};
 }
 
+AppPort parse_app_port(const std::string& body) {
+    auto ls = lines(body);
+    if (ls.size() != 1) throw ParseError("expected one app port line, got " + std::to_string(ls.size()));
+    auto f = split(ls[0], '\t');
+    if (f.size() != 3) throw ParseError("expected 3 fields, got " + std::to_string(f.size()));
+    return AppPort{port(f[0]), port(f[1]), f[2]};
+}
+
 std::string json_quote(const std::string& s) {
     std::string out = "\"";
     for (unsigned char c : s) {

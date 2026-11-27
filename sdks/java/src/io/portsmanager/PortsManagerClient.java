@@ -8,10 +8,14 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Function;
 
 public final class PortsManagerClient {
     public static final String DEFAULT_URL = "http://127.0.0.1:4747";
+    public static final List<String> PRODUCTION_VARS = List.of("ENV", "ENVIRONMENT", "APP_ENV", "DEPLOY_ENV", "NODE_ENV");
+    private static final List<String> PRODUCTION_VALUES = List.of("prod", "production");
 
     private final String baseUrl;
     private final String correlationId = UUID.randomUUID().toString();
@@ -45,6 +49,31 @@ public final class PortsManagerClient {
                 .POST(HttpRequest.BodyPublishers.ofString("{\"app\":" + Json.quote(app) + "}"))
                 .build();
         return Tsv.parseReservation(send(request));
+    }
+
+    public AppPort setProductionPort(int port, int productionPort) throws IOException, InterruptedException {
+        Tsv.validatePort(port);
+        Tsv.validatePort(productionPort);
+        HttpRequest request = request("/v1/registry/" + port + "/production?format=tsv")
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString("{\"productionPort\":" + productionPort + "}"))
+                .build();
+        return Tsv.parseAppPort(send(request));
+    }
+
+    public int resolvePort(String app) throws IOException, InterruptedException {
+        AppPort found = Tsv.parseAppPort(send(get("/v1/apps/" + encode(app) + "/port?format=tsv")));
+        return isProduction(System::getenv) ? found.productionPort() : found.port();
+    }
+
+    public static boolean isProduction(Function<String, String> getenv) {
+        for (String name : PRODUCTION_VARS) {
+            String value = getenv.apply(name);
+            if (value != null && PRODUCTION_VALUES.contains(value.strip().toLowerCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public String correlationId() {

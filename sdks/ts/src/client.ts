@@ -1,4 +1,4 @@
-import { PortsManagerError, parseEntries, parseReservation, validatePort, type PortEntry, type Reservation } from "./types";
+import { PortsManagerError, isProduction, parseAppPort, parseEntries, parseReservation, validatePort, type AppPort, type PortEntry, type Reservation } from "./types";
 
 const DEFAULT_URL = "http://127.0.0.1:4747";
 
@@ -25,6 +25,16 @@ export class Client {
 
   async nextFreePort(app: string): Promise<Reservation> {
     return parseReservation(await this.request("POST", "/v1/ports/next", JSON.stringify({ app })));
+  }
+
+  async setProductionPort(port: number, productionPort: number): Promise<AppPort> {
+    const body = JSON.stringify({ productionPort: validatePort(productionPort) });
+    return parseAppPort(await this.request("PUT", `/v1/registry/${validatePort(port)}/production`, body));
+  }
+
+  async resolvePort(app: string): Promise<number> {
+    const found = parseAppPort(await this.request("GET", `/v1/apps/${encodeURIComponent(app)}/port`));
+    return isProduction(process.env) ? found.productionPort : found.port;
   }
 
   private async request(method: string, path: string, body?: string): Promise<string> {

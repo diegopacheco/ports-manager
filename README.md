@@ -26,6 +26,7 @@ Ports Manager is a macOS menu bar app that catalogs every port and app running o
 * **Discovery mode** - observes everything and keeps history, only ports you register or reserve are held.
 * **Auto-registry mode** - every app found listening is registered to its port, so no one else is ever given that port, even after the app stops.
 * **Next free port** - reserves a port for an app with no conflicts, even with many agents asking at the same time.
+* **Production port** - every registered or reserved port has an optional production port, set from the UI, the API, `pmctl` or any SDK. When none is passed, the registered or used port is the production port. `pmctl resolve` and every SDK `resolvePort` return the production port when production is detected and the normal port otherwise.
 * **Port and app info** - who listens on a port, its registry entry and every time it was seen.
 * **Stop the app on a port** - SIGTERM or force SIGKILL, always behind a confirmation, and never the backend itself.
 * **kind and minikube** - NodePort and service ports of local clusters, with cluster and namespace, and the reason a cluster is down.
@@ -52,13 +53,15 @@ Base URL `http://127.0.0.1:4747/v1`. JSON everywhere. Add `?format=tsv` to the p
 | GET | `/health` | status, mode, listener count, last scan |
 | GET | `/ports?source=host\|kind\|minikube` | ports in use right now |
 | GET | `/ports/{port}` | live listeners, registry entry, history and whether it is free |
-| POST | `/ports/next` | body `{"app":"billing","from":8000,"to":8999}`, reserves and returns `{"port","app"}` |
+| POST | `/ports/next` | body `{"app":"billing","from":8000,"to":8999,"productionPort":8080}`, reserves and returns `{"port","app"}`, `productionPort` is optional |
 | POST | `/ports/{port}/kill` | body `{"force":false}`, stops the processes listening on the port |
 | GET | `/apps` | every app with its ports and sources |
 | GET | `/apps/{name}` | live ports, registry and history of one app |
+| GET | `/apps/{name}/port` | `{"app","port","productionPort"}`, the registered port of the app (the lowest when it has several) or the port it listens on, and its production port |
 | GET | `/history?limit=200` | events and every port ever seen |
 | GET | `/registry` | registered and reserved ports |
-| POST | `/registry` | body `{"app","port"}`, registers a port, 409 on conflict |
+| POST | `/registry` | body `{"app","port","productionPort"}`, registers a port, `productionPort` is optional, 409 on conflict |
+| PUT | `/registry/{port}/production` | body `{"productionPort":8080}`, sets the production port of a registered port |
 | DELETE | `/registry/{port}` | releases a port |
 | GET | `/clusters` | kind and minikube clusters and their state |
 | GET, PUT | `/mode` | `{"mode":"discovery"\|"auto-registry"}` |
@@ -71,13 +74,22 @@ Base URL `http://127.0.0.1:4747/v1`. JSON everywhere. Add `?format=tsv` to the p
 
 Errors are `{"error":"not_found|conflict|invalid|exhausted","message":"..."}` with 404, 409, 400 and 503. Every response carries the `X-Correlation-Id` header.
 
-TSV line for a port: `port, protocol, address, pid, process, app, source, cluster, namespace`, tab separated, `-` for empty.
+TSV line for a port: `port, protocol, address, pid, process, app, source, cluster, namespace`, tab separated, `-` for empty. TSV line for an app port and for a production port change: `port, productionPort, app`.
+
+## Production port
+
+* Every registry entry has a production port. Pass it with `--prod-port` to `pmctl next` and `pmctl register`, as `productionPort` in the API, in the Registry tab, or set it later with `pmctl prod-port <port> <production-port>` and `setProductionPort` in the SDKs.
+* When no production port is passed, the registered port is the production port. An app that is only running, not registered, uses the port it listens on for both.
+* Production is detected from the environment of the process that asks: `ENV`, `ENVIRONMENT`, `APP_ENV`, `DEPLOY_ENV` or `NODE_ENV` set to `prod` or `production`, in any case.
+* `pmctl resolve <app>` and `resolvePort` in every SDK return the production port when production is detected and the normal port otherwise.
+* The backend still has to be reachable from where `resolve` runs, it reads the ports from the catalog.
 
 ## Design decisions
 
 * **One thread plus one mutex** - Bun runs JavaScript on one thread, and every catalog write is chained on a promise based mutex, so even the async bind check inside `next free port` cannot interleave with another reservation. A test fires 50 concurrent reservations and checks all 50 ports are unique.
 * **Reserve means bind tested** - a port is only handed out if it is not registered, not seen by `lsof` and can really be bound on `127.0.0.1` and `0.0.0.0`.
 * **One contract module** - `contract/` holds the types and parsers used by the backend, the CLI and the UI, so the three never drift.
+* **Production port lives on the registry entry** - it defaults to the port itself, is never checked for conflicts because it belongs to another machine, and production is detected by the caller, the only side that knows its own environment.
 * **TSV for SDKs** - SDKs parse 9 tab separated fields instead of JSON, so Java, C++, Zig and Rust need no library at all.
 * **Sightings, not snapshots** - history is a row per source, cluster, namespace, port and app with first and last seen, plus an event log, so history stays small and queryable.
 * **Destructive actions are confirmed twice** - the UI shows a confirm dialog and the CLI asks `[y/N]` unless `--yes` is passed, and the backend validates engines, ids and image refs so nothing can be passed as a command flag.
@@ -99,6 +111,9 @@ cd ports-manager
 pmctl ports --source kind
 pmctl port 8080
 pmctl next billing-api
+pmctl next billing-api --prod-port 8080
+pmctl prod-port 3100 8080
+pmctl resolve billing-api
 pmctl kill 8080
 pmctl containers
 pmctl container-stop podman pg
@@ -107,11 +122,11 @@ pmctl mode auto-registry
 pmctl history --limit 20 --json
 ```
 
-`pmctl next <app>` prints only the port, so `PORT=$(pmctl next billing-api)` works in scripts. Exit codes: 0 ok, 1 refused by the backend, 2 bad arguments, 3 backend not reachable.
+`pmctl next <app>` prints only the port, so `PORT=$(pmctl next billing-api)` works in scripts. `pmctl resolve <app>` also prints only the port, so `PORT=$(pmctl resolve billing-api)` gives the normal port on your machine and the production port in production. Exit codes: 0 ok, 1 refused by the backend, 2 bad arguments, 3 backend not reachable.
 
 ## SDKs
 
-Every SDK can list ports, get a port, get an app and reserve the next free port. Base URL defaults to `http://127.0.0.1:4747` and can be set with `PM_URL`.
+Every SDK can list ports, get a port, get an app, reserve the next free port, set a production port and resolve the port for the current environment. Base URL defaults to `http://127.0.0.1:4747` and can be set with `PM_URL`.
 
 <details><summary>Java 25 - <code>sdks/java</code></summary>
 
@@ -119,6 +134,8 @@ Every SDK can list ports, get a port, get an app and reserve the next free port.
 PortsManagerClient client = new PortsManagerClient();
 List<PortEntry> ports = client.listPorts();
 Reservation r = client.nextFreePort("my-app");
+client.setProductionPort(r.port(), 8080);
+int port = client.resolvePort("my-app");
 ```
 
 </details>
@@ -128,6 +145,10 @@ Reservation r = client.nextFreePort("my-app");
 val client = PortsManagerClient()
 val ports: List[PortEntry] = client.listPorts()
 val r: Reservation = client.nextFreePort("my-app")
+client.setProductionPort(r.port, 8080)
+val port: Int = client.resolvePort("my-app")
+client.setProductionPort(r.port, 8080)
+val port: Int = client.resolvePort("my-app")
 ```
 
 </details>
@@ -137,6 +158,10 @@ val r: Reservation = client.nextFreePort("my-app")
 val client = PortsManagerClient()
 val ports: List<PortEntry> = client.listPorts()
 val r: Reservation = client.nextFreePort("my-app")
+client.setProductionPort(r.port, 8080)
+val port: Int = client.resolvePort("my-app")
+client.setProductionPort(r.port, 8080)
+val port: Int = client.resolvePort("my-app")
 ```
 
 </details>
@@ -148,7 +173,9 @@ from ports_manager import Client
 client = Client()
 for entry in client.list_ports():
     print(entry.port, entry.app, entry.source)
-print(client.next_free_port("my-app").port)
+reservation = client.next_free_port("my-app")
+client.set_production_port(reservation.port, 8080)
+print(client.resolve_port("my-app"))
 ```
 
 </details>
@@ -158,6 +185,8 @@ print(client.next_free_port("my-app").port)
 let client = ports_manager::Client::new(None)?;
 let ports = client.list_ports()?;
 let reservation = client.next_free_port("my-app")?;
+client.set_production_port(reservation.port.into(), 8080)?;
+let port = client.resolve_port("my-app")?;
 ```
 
 </details>
@@ -167,6 +196,8 @@ let reservation = client.next_free_port("my-app")?;
 client := portsmanager.NewClient("")
 ports, err := client.ListPorts()
 reservation, err := client.NextFreePort("my-app")
+_, err = client.SetProductionPort(reservation.Port, 8080)
+port, err := client.ResolvePort("my-app")
 ```
 
 </details>
@@ -178,6 +209,8 @@ import PortsManager
 let client = Client()
 let ports = try await client.listPorts()
 let reservation = try await client.nextFreePort("my-app")
+_ = try await client.setProductionPort(reservation.port, 8080)
+let port = try await client.resolvePort("my-app")
 ```
 
 </details>
@@ -189,6 +222,8 @@ let reservation = try await client.nextFreePort("my-app")
 portsmanager::Client client;
 auto ports = client.list_ports();
 auto r = client.next_free_port("my-app");
+client.set_production_port(r.port, 8080);
+int port = client.resolve_port("my-app");
 ```
 
 </details>
@@ -200,6 +235,8 @@ defer arena.deinit();
 var client = try pm.Client.fromEnv(arena.allocator());
 const ports = try client.listPorts(arena.allocator());
 const r = try client.nextFreePort(arena.allocator(), "my-app");
+_ = try client.setProductionPort(arena.allocator(), r.port, 8080);
+const port = try client.resolvePort(arena.allocator(), "my-app");
 ```
 
 </details>
@@ -211,6 +248,8 @@ import { Client } from "ports-manager";
 const client = new Client();
 const ports = await client.listPorts();
 const reservation = await client.nextFreePort("my-app");
+await client.setProductionPort(reservation.port, 8080);
+const port = await client.resolvePort("my-app");
 ```
 
 </details>
@@ -222,6 +261,8 @@ import { Client } from "ports-manager";
 const client = new Client();
 const ports = await client.listPorts();
 const reservation = await client.nextFreePort("my-app");
+await client.setProductionPort(reservation.port, 8080);
+const port = await client.resolvePort("my-app");
 ```
 
 </details>

@@ -6,6 +6,7 @@ import {
   REGISTRY_KINDS,
   SOURCES,
   type AppInfo,
+  type AppPort,
   type AppSummary,
   type ClusterStatus,
   type Container,
@@ -93,6 +94,11 @@ export function parsePortNumber(raw: unknown): number {
   return n;
 }
 
+export function parseOptionalPort(raw: unknown): number | null {
+  if (raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "")) return null;
+  return parsePortNumber(raw);
+}
+
 export function parseListener(v: unknown): Listener {
   const o = obj(v, "listener");
   const cluster = optStr(o, "cluster");
@@ -115,6 +121,7 @@ export function parseRegistryEntry(v: unknown): RegistryEntry {
     port: num(o, "port"),
     app: str(o, "app"),
     kind: oneOf(REGISTRY_KINDS, str(o, "kind"), "kind"),
+    productionPort: num(o, "productionPort"),
     createdAt: str(o, "createdAt"),
   };
 }
@@ -199,6 +206,11 @@ export function parseHistory(v: unknown): History {
 export function parseReservation(v: unknown): Reservation {
   const o = obj(v, "reservation");
   return { port: num(o, "port"), app: str(o, "app") };
+}
+
+export function parseAppPort(v: unknown): AppPort {
+  const o = obj(v, "app port");
+  return { app: str(o, "app"), port: num(o, "port"), productionPort: num(o, "productionPort") };
 }
 
 export function parseKillResult(v: unknown): KillResult {

@@ -97,6 +97,12 @@ std::string lower(std::string s) {
     return s;
 }
 
+std::string trim(const std::string& s) {
+    auto start = s.find_first_not_of(" \t\r\n");
+    if (start == std::string::npos) return "";
+    return s.substr(start, s.find_last_not_of(" \t\r\n") - start + 1);
+}
+
 std::string dechunk(const std::string& raw) {
     std::string out;
     std::size_t pos = 0;
@@ -110,6 +116,16 @@ std::string dechunk(const std::string& raw) {
     }
 }
 
+}
+
+bool is_production(const std::function<const char*(const char*)>& getenv) {
+    for (const char* name : production_vars) {
+        const char* v = getenv(name);
+        if (!v) continue;
+        auto value = lower(trim(v));
+        if (value == "prod" || value == "production") return true;
+    }
+    return false;
 }
 
 PortsManagerError::PortsManagerError(int status, std::string body)
@@ -144,12 +160,24 @@ Reservation Client::next_free_port(const std::string& app) const {
     return parse_reservation(request("POST", "/v1/ports/next?format=tsv", "{\"app\":" + json_quote(app) + "}"));
 }
 
+AppPort Client::set_production_port(int port, int production_port) const {
+    validate_port(port);
+    validate_port(production_port);
+    auto body = "{\"productionPort\":" + std::to_string(production_port) + "}";
+    return parse_app_port(request("PUT", "/v1/registry/" + std::to_string(port) + "/production?format=tsv", body));
+}
+
+int Client::resolve_port(const std::string& app) const {
+    auto found = parse_app_port(request("GET", "/v1/apps/" + encode(app) + "/port?format=tsv", ""));
+    return is_production([](const char* name) { return std::getenv(name); }) ? found.production_port : found.port;
+}
+
 std::string Client::request(const std::string& method, const std::string& path, const std::string& body) const {
     std::string req = method + " " + path + " HTTP/1.1\r\n";
     req += "Host: " + host_ + ":" + port_ + "\r\n";
     req += "X-Correlation-Id: " + correlation_id_ + "\r\n";
     req += "Connection: close\r\n";
-    if (method == "POST") {
+    if (!body.empty()) {
         req += "Content-Type: application/json\r\n";
         req += "Content-Length: " + std::to_string(body.size()) + "\r\n";
     }

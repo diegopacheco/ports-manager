@@ -1,4 +1,4 @@
-use crate::types::{ParseError, PortEntry, Reservation, parse_entries, parse_reservation, validate_port};
+use crate::types::{AppPort, ParseError, PortEntry, Reservation, is_production, parse_app_port, parse_entries, parse_reservation, validate_port};
 use std::collections::hash_map::RandomState;
 use std::fmt;
 use std::hash::{BuildHasher, Hasher};
@@ -70,6 +70,17 @@ impl Client {
     pub fn next_free_port(&self, app: &str) -> Result<Reservation, Error> {
         let payload = format!("{{\"app\":\"{}\"}}", json_escape(app));
         Ok(parse_reservation(&self.request("POST", "/v1/ports/next", Some(&payload))?)?)
+    }
+
+    pub fn set_production_port(&self, port: i64, production_port: i64) -> Result<AppPort, Error> {
+        let port = validate_port(port)?;
+        let payload = format!("{{\"productionPort\":{}}}", validate_port(production_port)?);
+        Ok(parse_app_port(&self.request("PUT", &format!("/v1/registry/{port}/production"), Some(&payload))?)?)
+    }
+
+    pub fn resolve_port(&self, app: &str) -> Result<u16, Error> {
+        let found = parse_app_port(&self.request("GET", &format!("/v1/apps/{}/port", encode(app)), None)?)?;
+        Ok(if is_production(|name| std::env::var(name).ok()) { found.production_port } else { found.port })
     }
 
     fn request(&self, method: &str, path: &str, payload: Option<&str>) -> Result<String, Error> {
@@ -180,6 +191,13 @@ mod tests {
         let client = Client::new(Some("http://127.0.0.1:1")).unwrap();
         assert!(matches!(client.get_port(0), Err(Error::Parse(_))));
         assert!(matches!(client.get_port(70000), Err(Error::Parse(_))));
+    }
+
+    #[test]
+    fn set_production_port_validates_both_ports_without_network() {
+        let client = Client::new(Some("http://127.0.0.1:1")).unwrap();
+        assert!(matches!(client.set_production_port(0, 80), Err(Error::Parse(_))));
+        assert!(matches!(client.set_production_port(80, 70000), Err(Error::Parse(_))));
     }
 
     #[test]

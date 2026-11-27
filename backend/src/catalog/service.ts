@@ -1,5 +1,5 @@
 import { parseMode } from "../../../contract/parse";
-import type { AppInfo, AppSummary, ClusterStatus, Health, History, KillResult, Listener, Mode, PortInfo, RegistryEntry, Reservation, Sighting, Source } from "../../../contract/types";
+import type { AppInfo, AppPort, AppSummary, ClusterStatus, Health, History, KillResult, Listener, Mode, PortInfo, RegistryEntry, Reservation, Sighting, Source } from "../../../contract/types";
 import type { Clock } from "../clock";
 import { DomainError } from "../errors";
 import type { Logger } from "../logger";
@@ -33,9 +33,11 @@ export type Catalog = {
   readonly app: (name: string) => AppInfo;
   readonly history: (limit: number) => History;
   readonly registry: () => readonly RegistryEntry[];
-  readonly register: (app: string, port: number) => Promise<RegistryEntry>;
+  readonly register: (app: string, port: number, productionPort?: number | null) => Promise<RegistryEntry>;
   readonly release: (port: number) => Promise<void>;
-  readonly nextFree: (app: string, range: Range | null) => Promise<Reservation>;
+  readonly nextFree: (app: string, range: Range | null, productionPort?: number | null) => Promise<Reservation>;
+  readonly setProductionPort: (port: number, productionPort: number) => Promise<RegistryEntry>;
+  readonly appPort: (name: string) => AppPort;
   readonly kill: (port: number, force: boolean) => Promise<KillResult>;
   readonly clusters: () => readonly ClusterStatus[];
   readonly mode: () => Mode;
@@ -92,7 +94,7 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     const now = clock.now();
     for (const l of listeners) {
       if (store.registryAt(l.port) !== null) continue;
-      store.putRegistry({ port: l.port, app: l.app, kind: "auto", createdAt: now });
+      store.putRegistry({ port: l.port, app: l.app, kind: "auto", productionPort: l.port, createdAt: now });
       store.addEvent({ port: l.port, app: l.app, source: "host", cluster: null, event: "registered", at: now });
     }
   };
@@ -118,14 +120,14 @@ export function createCatalog(deps: CatalogDeps): Catalog {
 
   const isFree = async (port: number) => store.registryAt(port) === null && !hostPortsInUse().has(port) && (await deps.probe.isFree(port));
 
-  const nextFree = (app: string, range: Range | null) =>
+  const nextFree = (app: string, range: Range | null, productionPort: number | null = null) =>
     lock.run(async (): Promise<Reservation> => {
       const { from, to } = range ?? deps.range;
       if (from < 1 || to > 65535 || from > to) throw new DomainError("invalid", "range must satisfy 1 <= from <= to <= 65535");
       for (let port = from; port <= to; port++) {
         if (!(await isFree(port))) continue;
         const now = clock.now();
-        store.putRegistry({ port, app, kind: "reserved", createdAt: now });
+        store.putRegistry({ port, app, kind: "reserved", productionPort: productionPort ?? port, createdAt: now });
         store.addEvent({ port, app, source: "host", cluster: null, event: "reserved", at: now });
         logger.info("port reserved", { port, app });
         return { port, app };
@@ -133,17 +135,38 @@ export function createCatalog(deps: CatalogDeps): Catalog {
       throw new DomainError("exhausted", `no free port between ${from} and ${to}`);
     });
 
-  const register = (app: string, port: number) =>
+  const register = (app: string, port: number, productionPort: number | null = null) =>
     lock.run((): RegistryEntry => {
       const existing = store.registryAt(port);
       if (existing !== null && existing.app !== app) throw new DomainError("conflict", `port ${port} is already registered to ${existing.app}`);
       const live = hostListeners.find((l) => l.port === port);
       if (existing === null && live !== undefined && live.app !== app) throw new DomainError("conflict", `port ${port} is in use by ${live.app}`);
-      const entry: RegistryEntry = { port, app, kind: "manual", createdAt: clock.now() };
+      const entry: RegistryEntry = { port, app, kind: "manual", productionPort: productionPort ?? existing?.productionPort ?? port, createdAt: clock.now() };
       store.putRegistry(entry);
       store.addEvent({ port, app, source: "host", cluster: null, event: "registered", at: entry.createdAt });
       return entry;
     });
+
+  const setProductionPort = (port: number, productionPort: number) =>
+    lock.run((): RegistryEntry => {
+      const existing = store.registryAt(port);
+      if (existing === null) throw new DomainError("not_found", `port ${port} is not registered`);
+      const entry: RegistryEntry = { ...existing, productionPort };
+      store.putRegistry(entry);
+      logger.info("production port set", { port, app: entry.app, productionPort });
+      return entry;
+    });
+
+  const appPort = (name: string): AppPort => {
+    const registered = store.registry().find((r) => r.app === name);
+    if (registered !== undefined) return { app: name, port: registered.port, productionPort: registered.productionPort };
+    const used = all()
+      .filter((l) => l.app === name)
+      .map((l) => l.port)
+      .sort((a, b) => a - b)[0];
+    if (used === undefined) throw new DomainError("not_found", `app ${name} has no registered or used port`);
+    return { app: name, port: used, productionPort: used };
+  };
 
   const release = (port: number) =>
     lock.run(() => {
@@ -213,6 +236,8 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     register,
     release,
     nextFree,
+    setProductionPort,
+    appPort,
     kill,
     clusters: () => clusterStatus,
     mode,

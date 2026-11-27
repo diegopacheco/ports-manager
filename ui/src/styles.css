@@ -74,18 +74,21 @@ input {
 
 .topbar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+  height: 96px;
   padding: 10px 14px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+  background: #dfe7ee;
   position: sticky;
   top: 0;
   z-index: 20;
-  padding-bottom: 18px;
+  overflow: hidden;
   -webkit-app-region: drag;
   user-select: none;
+}
+
+.topbar > :not(.harbor) {
+  position: relative;
 }
 
 .topbar button,
@@ -98,13 +101,13 @@ input {
   image-rendering: pixelated;
 }
 
-.horizon {
+.harbor {
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: -1px;
+  top: 0;
   width: 100%;
-  height: 10px;
+  height: 96px;
+  image-rendering: pixelated;
   pointer-events: none;
 }
 
@@ -465,6 +468,17 @@ input {
   padding: 18px 4px;
   text-align: center;
   margin: 0;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.pixel-ship {
+  display: block;
+  width: 68px;
+  height: 32px;
+  margin: 0 auto 8px;
 }
 
 .error {

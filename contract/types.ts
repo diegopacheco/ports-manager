@@ -26,6 +26,7 @@ export type RegistryEntry = {
   readonly port: number;
   readonly app: string;
   readonly kind: RegistryKind;
+  readonly productionPort: number;
   readonly createdAt: string;
 };
 
@@ -91,6 +92,8 @@ export type History = {
 export type KillResult = { readonly port: number; readonly pids: readonly number[]; readonly signal: "SIGTERM" | "SIGKILL" };
 
 export type Reservation = { readonly port: number; readonly app: string };
+
+export type AppPort = { readonly app: string; readonly port: number; readonly productionPort: number };
 
 export const ENGINES = ["podman", "docker"] as const;
 export type Engine = (typeof ENGINES)[number];

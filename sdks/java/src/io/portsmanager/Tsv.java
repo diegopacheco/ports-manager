@@ -37,6 +37,18 @@ public final class Tsv {
         return new Reservation(port(f[0]), f[1]);
     }
 
+    public static AppPort parseAppPort(String body) {
+        List<String> lines = lines(body);
+        if (lines.size() != 1) {
+            throw new ParseException("expected one app port line, got " + lines.size());
+        }
+        String[] f = lines.get(0).split("\t", -1);
+        if (f.length != 3) {
+            throw new ParseException("expected 3 fields, got " + f.length);
+        }
+        return new AppPort(port(f[0]), port(f[1]), f[2]);
+    }
+
     static PortEntry parseLine(String line) {
         String[] f = line.split("\t", -1);
         if (f.length != 9) {

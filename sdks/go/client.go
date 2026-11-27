@@ -71,6 +71,39 @@ func (c *Client) NextFreePort(app string) (Reservation, error) {
 	return ParseReservation(body)
 }
 
+func (c *Client) SetProductionPort(port, productionPort int) (AppPort, error) {
+	if err := ValidatePort(port); err != nil {
+		return AppPort{}, err
+	}
+	if err := ValidatePort(productionPort); err != nil {
+		return AppPort{}, err
+	}
+	payload, err := json.Marshal(map[string]int{"productionPort": productionPort})
+	if err != nil {
+		return AppPort{}, err
+	}
+	body, err := c.request("PUT", "/v1/registry/"+strconv.Itoa(port)+"/production", string(payload))
+	if err != nil {
+		return AppPort{}, err
+	}
+	return ParseAppPort(body)
+}
+
+func (c *Client) ResolvePort(app string) (int, error) {
+	body, err := c.request("GET", "/v1/apps/"+url.PathEscape(app)+"/port", "")
+	if err != nil {
+		return 0, err
+	}
+	found, err := ParseAppPort(body)
+	if err != nil {
+		return 0, err
+	}
+	if IsProduction(os.Getenv) {
+		return found.ProductionPort, nil
+	}
+	return found.Port, nil
+}
+
 func (c *Client) entries(method, path string) ([]PortEntry, error) {
 	body, err := c.request(method, path, "")
 	if err != nil {

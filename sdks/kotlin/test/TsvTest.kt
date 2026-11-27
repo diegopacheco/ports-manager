@@ -64,6 +64,23 @@ fun main() {
 
     check("json quote", jsonQuote("a\"b\\c"), "\"a\\\"b\\\\c\"")
 
+    check("app port", parseAppPort("4100\t8080\tsdk-kotlin\n"), AppPort(4100, 8080, "sdk-kotlin"))
+    fails("app port two fields") { parseAppPort("4100\tsdk\n") }
+    fails("app port bad production port") { parseAppPort("4100\tx\tsdk\n") }
+    fails("app port two lines") { parseAppPort("1\t2\ta\n3\t4\tb\n") }
+    fails("app port empty") { parseAppPort("") }
+
+    for (name in PRODUCTION_VARS) {
+        for (value in listOf("prod", "production", " PROD ")) {
+            check("$name=$value is production", isProduction { if (it == name) value else null }, true)
+        }
+    }
+    for (env in listOf(mapOf(), mapOf("ENV" to "staging"), mapOf("ENV" to "preprod"), mapOf("NODE_ENV" to "development"), mapOf("PROD" to "true"))) {
+        check("$env is not production", isProduction { env[it] }, false)
+    }
+    fails("set production port 0") { PortsManagerClient("http://127.0.0.1:1").setProductionPort(0, 80) }
+    fails("set production port 70000") { PortsManagerClient("http://127.0.0.1:1").setProductionPort(80, 70000) }
+
     if (failures > 0) {
         println("FAILED $failures")
         exitProcess(1)

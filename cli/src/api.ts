@@ -1,5 +1,6 @@
 import {
   parseAppInfo,
+  parseAppPort,
   parseApps,
   parseClusters,
   parseContainerDetail,
@@ -17,7 +18,7 @@ import {
 } from "../../contract/parse";
 import type { Container, ContainerDetail, ContainerHistory, Containers, Engine } from "../../contract/types";
 import { parseContainer } from "../../contract/parse";
-import type { AppInfo, AppSummary, ClusterStatus, Health, History, KillResult, Listener, Mode, PortInfo, RegistryEntry, Reservation, Source } from "../../contract/types";
+import type { AppInfo, AppPort, AppSummary, ClusterStatus, Health, History, KillResult, Listener, Mode, PortInfo, RegistryEntry, Reservation, Source } from "../../contract/types";
 
 export class ApiError extends Error {
   constructor(
@@ -36,8 +37,10 @@ export type Api = {
   readonly port: (port: number) => Promise<PortInfo>;
   readonly apps: () => Promise<readonly AppSummary[]>;
   readonly app: (name: string) => Promise<AppInfo>;
-  readonly next: (app: string, from: number | null, to: number | null) => Promise<Reservation>;
-  readonly register: (app: string, port: number) => Promise<RegistryEntry>;
+  readonly next: (app: string, from: number | null, to: number | null, productionPort: number | null) => Promise<Reservation>;
+  readonly register: (app: string, port: number, productionPort: number | null) => Promise<RegistryEntry>;
+  readonly setProductionPort: (port: number, productionPort: number) => Promise<RegistryEntry>;
+  readonly appPort: (app: string) => Promise<AppPort>;
   readonly release: (port: number) => Promise<void>;
   readonly kill: (port: number, force: boolean) => Promise<KillResult>;
   readonly history: (limit: number) => Promise<History>;
@@ -88,8 +91,11 @@ export function createHttpApi(baseUrl: string): Api {
     port: (port) => request("GET", `/v1/ports/${port}`, parsePortInfo),
     apps: () => request("GET", "/v1/apps", parseApps),
     app: (name) => request("GET", `/v1/apps/${encodeURIComponent(name)}`, parseAppInfo),
-    next: (app, from, to) => request("POST", "/v1/ports/next", parseReservation, { app, ...(from === null ? {} : { from }), ...(to === null ? {} : { to }) }),
-    register: (app, port) => request("POST", "/v1/registry", parseRegistryEntry, { app, port }),
+    next: (app, from, to, productionPort) =>
+      request("POST", "/v1/ports/next", parseReservation, { app, ...(from === null ? {} : { from }), ...(to === null ? {} : { to }), ...(productionPort === null ? {} : { productionPort }) }),
+    register: (app, port, productionPort) => request("POST", "/v1/registry", parseRegistryEntry, { app, port, ...(productionPort === null ? {} : { productionPort }) }),
+    setProductionPort: (port, productionPort) => request("PUT", `/v1/registry/${port}/production`, parseRegistryEntry, { productionPort }),
+    appPort: (app) => request("GET", `/v1/apps/${encodeURIComponent(app)}/port`, parseAppPort),
     release: (port) => request("DELETE", `/v1/registry/${port}`, none),
     kill: (port, force) => request("POST", `/v1/ports/${port}/kill`, parseKillResult, { force }),
     history: (limit) => request("GET", `/v1/history?limit=${limit}`, parseHistory),

@@ -23,6 +23,24 @@ type Reservation struct {
 	App  string
 }
 
+type AppPort struct {
+	Port           int
+	ProductionPort int
+	App            string
+}
+
+var ProductionVars = []string{"ENV", "ENVIRONMENT", "APP_ENV", "DEPLOY_ENV", "NODE_ENV"}
+
+func IsProduction(getenv func(string) string) bool {
+	for _, name := range ProductionVars {
+		switch strings.ToLower(strings.TrimSpace(getenv(name))) {
+		case "prod", "production":
+			return true
+		}
+	}
+	return false
+}
+
 type ParseError struct {
 	Reason string
 }
@@ -64,6 +82,26 @@ func ParseReservation(body string) (Reservation, error) {
 		return Reservation{}, err
 	}
 	return Reservation{Port: port, App: f[1]}, nil
+}
+
+func ParseAppPort(body string) (AppPort, error) {
+	ls := lines(body)
+	if len(ls) != 1 {
+		return AppPort{}, &ParseError{fmt.Sprintf("expected one app port line, got %d", len(ls))}
+	}
+	f, err := fields(ls[0], 3)
+	if err != nil {
+		return AppPort{}, err
+	}
+	port, err := integer(f[0], "port")
+	if err != nil {
+		return AppPort{}, err
+	}
+	production, err := integer(f[1], "production port")
+	if err != nil {
+		return AppPort{}, err
+	}
+	return AppPort{Port: port, ProductionPort: production, App: f[2]}, nil
 }
 
 func parseEntry(line string) (PortEntry, error) {

@@ -9,6 +9,13 @@ import java.util.UUID
 
 const val DEFAULT_URL = "http://127.0.0.1:4747"
 
+val PRODUCTION_VARS = listOf("ENV", "ENVIRONMENT", "APP_ENV", "DEPLOY_ENV", "NODE_ENV")
+
+private val PRODUCTION_VALUES = setOf("prod", "production")
+
+fun isProduction(getenv: (String) -> String?): Boolean =
+    PRODUCTION_VARS.any { name -> getenv(name)?.trim()?.lowercase() in PRODUCTION_VALUES }
+
 class PortsManagerException(val status: Int, val body: String) : RuntimeException("HTTP $status: $body")
 
 class PortsManagerClient(baseUrl: String? = System.getenv("PM_URL")) {
@@ -31,6 +38,21 @@ class PortsManagerClient(baseUrl: String? = System.getenv("PM_URL")) {
             .POST(HttpRequest.BodyPublishers.ofString("{\"app\":${jsonQuote(app)}}"))
             .build()
         return parseReservation(send(request))
+    }
+
+    fun setProductionPort(port: Int, productionPort: Int): AppPort {
+        validatePort(port)
+        validatePort(productionPort)
+        val request = request("/v1/registry/$port/production?format=tsv")
+            .header("Content-Type", "application/json")
+            .PUT(HttpRequest.BodyPublishers.ofString("{\"productionPort\":$productionPort}"))
+            .build()
+        return parseAppPort(send(request))
+    }
+
+    fun resolvePort(app: String): Int {
+        val found = parseAppPort(send(get("/v1/apps/${encode(app)}/port?format=tsv")))
+        return if (isProduction(System::getenv)) found.productionPort else found.port
     }
 
     private fun get(path: String): HttpRequest = request(path).GET().build()

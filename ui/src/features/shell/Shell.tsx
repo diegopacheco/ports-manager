@@ -2,7 +2,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 import { Badge } from "../../components/Badge";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
-import { PixelHorizon } from "../../components/PixelHorizon";
+import { HarborScene } from "../../components/HarborScene";
 import { desktop } from "../../desktop";
 import { useHealth, useScan } from "../catalog/hooks";
 import { DockRail, useDockPadding } from "../panels/DockRail";
@@ -15,6 +15,7 @@ export function Shell() {
   return (
     <div className={`app ${pad.left ? "pad-left" : ""} ${pad.right ? "pad-right" : ""}`}>
       <header className="topbar" onDoubleClick={(e) => e.target === e.currentTarget && desktop.toggleMaximize()}>
+        <HarborScene />
         <img src="./logo.svg" alt="" className="logo" width={28} height={28} />
         <div className="brand">
           <strong>Ports Manager</strong>
@@ -24,7 +25,6 @@ export function Shell() {
           {health.data && <Badge text={health.data.mode} tone="accent" />}
           <IconButton icon="refresh" label="Rescan now" onClick={() => scan.mutate()} disabled={scan.isPending} />
         </div>
-        <PixelHorizon />
       </header>
       <nav className="tabs" aria-label="Sections">
         {TABS.map((t) => (

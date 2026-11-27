@@ -14,7 +14,7 @@ export function parseArgs(argv: readonly string[]): Args {
     const [name, inline] = a.slice(2).split("=", 2);
     const next = argv[i + 1];
     if (inline !== undefined) flags.set(name ?? "", inline);
-    else if (["source", "from", "to", "limit"].includes(name ?? "") && next !== undefined) {
+    else if (["source", "from", "to", "limit", "prod-port"].includes(name ?? "") && next !== undefined) {
       flags.set(name ?? "", next);
       i++;
     } else flags.set(name ?? "", true);

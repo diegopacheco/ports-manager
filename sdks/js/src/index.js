@@ -1,2 +1,2 @@
 export { Client } from "./client.js";
-export { ParseError, PortsManagerError, parseEntries, parseReservation, validatePort } from "./types.js";
+export { PRODUCTION_VARS, ParseError, PortsManagerError, isProduction, parseAppPort, parseEntries, parseReservation, validatePort } from "./types.js";

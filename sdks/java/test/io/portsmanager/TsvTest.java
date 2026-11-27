@@ -1,6 +1,7 @@
 package io.portsmanager;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public final class TsvTest {
@@ -24,6 +25,11 @@ public final class TsvTest {
         rejectsMalformedReservation();
         validatesPortRange();
         quotesJsonStrings();
+        parsesAppPort();
+        rejectsMalformedAppPort();
+        everySupportedVariableSetToProdMeansProduction();
+        otherValuesAreNotProduction();
+        setProductionPortValidatesBeforeAnyRequest();
         if (failures > 0) {
             System.out.println("FAILED " + failures);
             System.exit(1);
@@ -92,6 +98,36 @@ public final class TsvTest {
 
     private static void quotesJsonStrings() {
         check("json quote", Json.quote("a\"b\\c"), "\"a\\\"b\\\\c\"");
+    }
+
+    private static void parsesAppPort() {
+        check("app port", Tsv.parseAppPort("4100\t8080\tsdk-java\n"), new AppPort(4100, 8080, "sdk-java"));
+    }
+
+    private static void rejectsMalformedAppPort() {
+        fails("app port two fields", () -> Tsv.parseAppPort("4100\tsdk\n"));
+        fails("app port bad production port", () -> Tsv.parseAppPort("4100\tx\tsdk\n"));
+        fails("app port two lines", () -> Tsv.parseAppPort("1\t2\ta\n3\t4\tb\n"));
+        fails("app port empty", () -> Tsv.parseAppPort(""));
+    }
+
+    private static void everySupportedVariableSetToProdMeansProduction() {
+        for (String name : PortsManagerClient.PRODUCTION_VARS) {
+            for (String value : List.of("prod", "production", " PROD ")) {
+                check(name + "=" + value + " is production", PortsManagerClient.isProduction(Map.of(name, value)::get), true);
+            }
+        }
+    }
+
+    private static void otherValuesAreNotProduction() {
+        for (Map<String, String> env : List.of(Map.<String, String>of(), Map.of("ENV", "staging"), Map.of("ENV", "preprod"), Map.of("NODE_ENV", "development"), Map.of("PROD", "true"))) {
+            check(env + " is not production", PortsManagerClient.isProduction(env::get), false);
+        }
+    }
+
+    private static void setProductionPortValidatesBeforeAnyRequest() {
+        fails("set production port 0", () -> new PortsManagerClient("http://127.0.0.1:1").setProductionPort(0, 80));
+        fails("set production port 70000", () -> new PortsManagerClient("http://127.0.0.1:1").setProductionPort(80, 70000));
     }
 
     private interface Action {

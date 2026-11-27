@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Listener, PortInfo } from "../../contract/types";
 import { ApiError, BackendDown, type Api } from "../src/api";
 import { run, type Io } from "../src/commands";
+import { isProduction, PRODUCTION_VARS } from "../src/env";
 
 const listener: Listener = { port: 3000, protocol: "tcp", address: "*", pid: 77, process: "node", app: "shop", source: "host", cluster: null, namespace: null };
 const info: PortInfo = { port: 3000, free: false, live: [listener], registry: null, sightings: [] };
@@ -11,7 +12,8 @@ function fakeApi(over: Partial<Api> = {}): { api: Api; killed: { port: number; f
   const fail = () => Promise.reject(new Error("not used"));
   const api: Api = {
     health: fail, ports: async () => [listener], port: async () => info, apps: fail, app: fail,
-    next: async (app) => ({ port: 3001, app }), register: fail, release: fail,
+    next: async (app) => ({ port: 3001, app }), register: fail, release: fail, setProductionPort: fail,
+    appPort: async (app) => ({ app, port: 3001, productionPort: 8080 }),
     kill: async (port, force) => {
       killed.push({ port, force });
       return { port, pids: [77], signal: force ? "SIGKILL" : "SIGTERM" };
@@ -30,11 +32,11 @@ function fakeApi(over: Partial<Api> = {}): { api: Api; killed: { port: number; f
   return { api, killed };
 }
 
-function io(answer: boolean): Io & { lines: string[]; errors: string[]; asked: string[] } {
+function io(answer: boolean, env: Record<string, string> = {}): Io & { lines: string[]; errors: string[]; asked: string[] } {
   const lines: string[] = [];
   const errors: string[] = [];
   const asked: string[] = [];
-  return { lines, errors, asked, out: (s) => lines.push(s), err: (s) => errors.push(s), confirm: async (q) => (asked.push(q), answer) };
+  return { lines, errors, asked, env, out: (s) => lines.push(s), err: (s) => errors.push(s), confirm: async (q) => (asked.push(q), answer) };
 }
 
 describe("kill", () => {
@@ -96,5 +98,53 @@ describe("exit codes", () => {
     const t = io(true);
     await run(["ports", "--json"], fakeApi().api, t);
     expect(JSON.parse(t.lines[0] ?? "")).toEqual([listener]);
+  });
+});
+
+describe("production port", () => {
+  test("resolve prints the normal port when no production environment is detected", async () => {
+    const t = io(true, { ENV: "staging", NODE_ENV: "development" });
+    expect(await run(["resolve", "billing"], fakeApi().api, t)).toBe(0);
+    expect(t.lines).toEqual(["3001"]);
+  });
+
+  test("resolve prints the production port when any supported variable says prod or production, in any case", async () => {
+    for (const name of PRODUCTION_VARS) {
+      for (const value of ["prod", "production", " PRODUCTION "]) {
+        const t = io(true, { [name]: value });
+        expect(await run(["resolve", "billing"], fakeApi().api, t)).toBe(0);
+        expect(t.lines).toEqual(["8080"]);
+      }
+    }
+  });
+
+  test("values that only look like production do not switch ports", () => {
+    expect(isProduction({ ENV: "preprod" })).toBe(false);
+    expect(isProduction({ ENV: "production-like" })).toBe(false);
+    expect(isProduction({ PROD: "true" })).toBe(false);
+    expect(isProduction({})).toBe(false);
+  });
+
+  test("--prod-port is passed to next and register, and left out when not given so the backend defaults it to the port", async () => {
+    const calls: unknown[] = [];
+    const { api } = fakeApi({
+      next: async (app, _from, _to, productionPort) => (calls.push(["next", productionPort]), { port: 3001, app }),
+      register: async (app, port, productionPort) => (calls.push(["register", productionPort]), { app, port, kind: "manual", productionPort: productionPort ?? port, createdAt: "t" }),
+    });
+    await run(["next", "billing", "--prod-port", "8080"], api, io(true));
+    await run(["next", "billing"], api, io(true));
+    await run(["register", "orders", "3005", "--prod-port=9090"], api, io(true));
+    expect(calls).toEqual([["next", 8080], ["next", null], ["register", 9090]]);
+  });
+
+  test("prod-port sets the production port of a registered port and rejects an invalid one with a usage error", async () => {
+    const set: number[][] = [];
+    const { api } = fakeApi({ setProductionPort: async (port, productionPort) => (set.push([port, productionPort]), { app: "a", port, kind: "manual", productionPort, createdAt: "t" }) });
+    const t = io(true);
+    expect(await run(["prod-port", "3005", "443"], api, t)).toBe(0);
+    expect(t.lines).toEqual(["production port of 3005 (a) is 443"]);
+    expect(await run(["prod-port", "3005", "70000"], api, io(true))).toBe(2);
+    expect(await run(["next", "billing", "--prod-port", "0"], api, io(true))).toBe(2);
+    expect(set).toEqual([[3005, 443]]);
   });
 });

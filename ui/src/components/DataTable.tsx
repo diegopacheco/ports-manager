@@ -1,4 +1,5 @@
 import { tableFeatures, useTable, type ColumnHelper, type RowData } from "@tanstack/react-table";
+import { PixelShip } from "./PixelShip";
 
 export const features = tableFeatures({});
 
@@ -14,7 +15,13 @@ type DataTableProps<T extends RowData> = {
 
 export function DataTable<T extends RowData>({ columns, data, rowKey, empty, onRowClick }: DataTableProps<T>) {
   const table = useTable({ features, columns, data: [...data], getRowId: rowKey });
-  if (data.length === 0) return <p className="empty">{empty}</p>;
+  if (data.length === 0)
+    return (
+      <div className="empty">
+        <PixelShip />
+        <p>{empty}</p>
+      </div>
+    );
   return (
     <div className="table-wrap">
       <table className="grid">

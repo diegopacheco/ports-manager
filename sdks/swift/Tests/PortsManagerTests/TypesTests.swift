@@ -53,3 +53,29 @@ func rejectsOutOfRangePorts(port: Int) {
 @Test func getPortValidatesBeforeRequest() async {
     await #expect(throws: InvalidPortError(port: 0)) { try await Client(baseURL: "http://127.0.0.1:1").getPort(0) }
 }
+
+@Test func parsesAppPort() throws {
+    #expect(try parseAppPort("4100\t8080\tsdk-swift\n") == AppPort(port: 4100, productionPort: 8080, app: "sdk-swift"))
+}
+
+@Test(arguments: ["", "4100\tsdk\n", "4100\tx\tsdk\n", "1\t2\ta\n3\t4\tb\n"])
+func malformedAppPortIsRejected(body: String) {
+    #expect(throws: ParseError.self) { try parseAppPort(body) }
+}
+
+@Test(arguments: productionVars)
+func everySupportedVariableSetToProdOrProductionMeansProduction(name: String) {
+    for value in ["prod", "production", " PROD "] {
+        #expect(isProduction([name: value]))
+    }
+}
+
+@Test(arguments: [[:], ["ENV": "staging"], ["ENV": "preprod"], ["NODE_ENV": "development"], ["PROD": "true"]] as [[String: String]])
+func otherValuesAndVariablesAreNotProduction(env: [String: String]) {
+    #expect(!isProduction(env))
+}
+
+@Test func setProductionPortValidatesBeforeRequest() async {
+    await #expect(throws: InvalidPortError(port: 0)) { try await Client(baseURL: "http://127.0.0.1:1").setProductionPort(0, 80) }
+    await #expect(throws: InvalidPortError(port: 70000)) { try await Client(baseURL: "http://127.0.0.1:1").setProductionPort(80, 70000) }
+}

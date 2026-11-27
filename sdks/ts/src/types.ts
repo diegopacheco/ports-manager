@@ -27,6 +27,16 @@ export type PortEntry = {
 
 export type Reservation = { readonly port: number; readonly app: string };
 
+export type AppPort = { readonly port: number; readonly productionPort: number; readonly app: string };
+
+export const PRODUCTION_VARS: readonly string[] = ["ENV", "ENVIRONMENT", "APP_ENV", "DEPLOY_ENV", "NODE_ENV"];
+
+const PRODUCTION_VALUES: readonly string[] = ["prod", "production"];
+
+export function isProduction(env: Readonly<Record<string, string | undefined>>): boolean {
+  return PRODUCTION_VARS.some((name) => PRODUCTION_VALUES.includes(env[name]?.trim().toLowerCase() ?? ""));
+}
+
 const SOURCES: readonly Source[] = ["host", "kind", "minikube"];
 
 export function validatePort(port: number): number {
@@ -85,4 +95,11 @@ export function parseReservation(body: string): Reservation {
   if (all.length !== 1) throw new ParseError(`expected one reservation line, got ${all.length}`);
   const [port, app] = fields(all[0] as string, 2) as [string, string];
   return { port: integer(port, "port"), app };
+}
+
+export function parseAppPort(body: string): AppPort {
+  const all = lines(body);
+  if (all.length !== 1) throw new ParseError(`expected one app port line, got ${all.length}`);
+  const [port, productionPort, app] = fields(all[0] as string, 3) as [string, string, string];
+  return { port: integer(port, "port"), productionPort: integer(productionPort, "production port"), app };
 }

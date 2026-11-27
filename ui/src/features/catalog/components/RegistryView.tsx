@@ -1,10 +1,11 @@
 import { useForm } from "@tanstack/react-form";
-import { useMemo } from "react";
-import { ContractError, parseAppName, parsePortNumber } from "../../../../../contract/parse";
+import { useMemo, useState } from "react";
+import { ContractError, parseAppName, parseOptionalPort, parsePortNumber } from "../../../../../contract/parse";
 import { DataTable } from "../../../components/DataTable";
 import { IconButton } from "../../../components/IconButton";
+import { Modal } from "../../../components/Modal";
 import { Panel } from "../../panels/Panel";
-import { useNextPort, useRegister, useRegistry, useRelease } from "../hooks";
+import { useNextPort, useRegister, useRegistry, useRelease, useSetProductionPort } from "../hooks";
 import { registryColumns } from "./columns";
 import { createColumnHelper } from "@tanstack/react-table";
 import type { RegistryEntry } from "../../../../../contract/types";
@@ -29,8 +30,8 @@ function FieldError({ errors }: { readonly errors: readonly unknown[] }) {
 function NextPortForm() {
   const next = useNextPort();
   const form = useForm({
-    defaultValues: { app: "" },
-    onSubmit: ({ value }) => next.mutate(parseAppName(value.app)),
+    defaultValues: { app: "", productionPort: "" },
+    onSubmit: ({ value }) => next.mutate({ app: parseAppName(value.app), productionPort: parseOptionalPort(value.productionPort) }),
   });
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), void form.handleSubmit())}>
@@ -39,6 +40,15 @@ function NextPortForm() {
           <label className="field">
             <span>App name</span>
             <input value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} placeholder="billing-api" />
+            <FieldError errors={f.state.meta.errors} />
+          </label>
+        )}
+      </form.Field>
+      <form.Field name="productionPort" validators={{ onChange: ({ value }) => check(() => parseOptionalPort(value)) }}>
+        {(f) => (
+          <label className="field">
+            <span>Production port</span>
+            <input inputMode="numeric" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} placeholder="optional, same as the reserved port" />
             <FieldError errors={f.state.meta.errors} />
           </label>
         )}
@@ -59,8 +69,8 @@ function NextPortForm() {
 function RegisterForm() {
   const register = useRegister();
   const form = useForm({
-    defaultValues: { app: "", port: "" },
-    onSubmit: ({ value }) => register.mutate({ app: parseAppName(value.app), port: parsePortNumber(value.port) }),
+    defaultValues: { app: "", port: "", productionPort: "" },
+    onSubmit: ({ value }) => register.mutate({ app: parseAppName(value.app), port: parsePortNumber(value.port), productionPort: parseOptionalPort(value.productionPort) }),
   });
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), void form.handleSubmit())}>
@@ -82,23 +92,76 @@ function RegisterForm() {
           </label>
         )}
       </form.Field>
+      <form.Field name="productionPort" validators={{ onChange: ({ value }) => check(() => parseOptionalPort(value)) }}>
+        {(f) => (
+          <label className="field">
+            <span>Production port</span>
+            <input inputMode="numeric" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} placeholder="optional, same as the port" />
+            <FieldError errors={f.state.meta.errors} />
+          </label>
+        )}
+      </form.Field>
       <button type="submit" className="btn" disabled={register.isPending}>
         Register port
       </button>
-      {register.data && <p className="result">Registered {register.data.port} to {register.data.app}</p>}
+      {register.data && (
+        <p className="result">
+          Registered {register.data.port} to {register.data.app}, production port {register.data.productionPort}
+        </p>
+      )}
       {register.error && <p className="error">{register.error.message}</p>}
     </form>
+  );
+}
+
+function ProductionPortDialog({ entry, onClose }: { readonly entry: RegistryEntry; readonly onClose: () => void }) {
+  const set = useSetProductionPort();
+  const form = useForm({
+    defaultValues: { productionPort: String(entry.productionPort) },
+    onSubmit: ({ value }) => set.mutate({ port: entry.port, productionPort: parsePortNumber(value.productionPort) }, { onSuccess: onClose }),
+  });
+  return (
+    <Modal id="production-port" title={`Production port of ${entry.port}`} onClose={onClose}>
+      <form className="form" onSubmit={(e) => (e.preventDefault(), void form.handleSubmit())}>
+        <p className="muted">
+          <strong>{entry.app}</strong> uses port {entry.port} here. When ENV, ENVIRONMENT, APP_ENV, DEPLOY_ENV or NODE_ENV is prod or production, the CLI and the SDKs resolve it to the production port instead.
+        </p>
+        <form.Field name="productionPort" validators={{ onChange: ({ value }) => check(() => parsePortNumber(value)) }}>
+          {(f) => (
+            <label className="field">
+              <span>Production port</span>
+              <input inputMode="numeric" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} autoFocus />
+              <FieldError errors={f.state.meta.errors} />
+            </label>
+          )}
+        </form.Field>
+        <button type="submit" className="btn btn-primary" disabled={set.isPending}>
+          Save production port
+        </button>
+        {set.error && <p className="error">{set.error.message}</p>}
+      </form>
+    </Modal>
   );
 }
 
 export function RegistryView() {
   const { data, error } = useRegistry();
   const release = useRelease();
+  const [editing, setEditing] = useState<RegistryEntry | null>(null);
   const columns = useMemo(
     () =>
       helper.columns([
         ...registryColumns,
-        helper.display({ id: "actions", header: "", cell: (c) => <IconButton icon="release" label="Release port" onClick={() => release.mutate(c.row.original.port)} /> }),
+        helper.display({
+          id: "actions",
+          header: "",
+          cell: (c) => (
+            <span className="row-actions">
+              <IconButton icon="production" label="Set production port" onClick={() => setEditing(c.row.original)} />
+              <IconButton icon="release" label="Release port" onClick={() => release.mutate(c.row.original.port)} />
+            </span>
+          ),
+        }),
       ]),
     [release],
   );
@@ -117,6 +180,7 @@ export function RegistryView() {
         {release.error && <p className="error">{release.error.message}</p>}
         <DataTable columns={columns} data={data ?? []} rowKey={(r) => String(r.port)} empty="No registered or reserved ports." />
       </Panel>
+      {editing !== null && <ProductionPortDialog entry={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }

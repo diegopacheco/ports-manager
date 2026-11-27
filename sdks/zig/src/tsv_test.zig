@@ -78,3 +78,43 @@ test "quotes json strings" {
     defer testing.allocator.free(quoted);
     try testing.expectEqualStrings("\"a\\\"b\\\\c\"", quoted);
 }
+
+test "parses app port" {
+    try testing.expectEqualDeep(pm.AppPort{ .port = 4100, .production_port = 8080, .app = "sdk-zig" }, try pm.parseAppPort("4100\t8080\tsdk-zig\n"));
+    try testing.expectError(error.FieldCount, pm.parseAppPort("4100\tsdk\n"));
+    try testing.expectError(error.InvalidInteger, pm.parseAppPort("4100\tx\tsdk\n"));
+    try testing.expectError(error.LineCount, pm.parseAppPort("1\t2\ta\n3\t4\tb\n"));
+    try testing.expectError(error.LineCount, pm.parseAppPort(""));
+}
+
+var fake_name: []const u8 = "";
+var fake_value: []const u8 = "";
+
+fn fakeEnv(name: []const u8) ?[]const u8 {
+    return if (std.mem.eql(u8, name, fake_name)) fake_value else null;
+}
+
+test "every supported variable set to prod or production means production" {
+    for (pm.production_vars) |name| {
+        for ([_][]const u8{ "prod", "production", " PROD " }) |value| {
+            fake_name = name;
+            fake_value = value;
+            try testing.expect(pm.isProduction(&fakeEnv));
+        }
+    }
+}
+
+test "other values and variables are not production" {
+    const cases = [_][2][]const u8{ .{ "", "" }, .{ "ENV", "staging" }, .{ "ENV", "preprod" }, .{ "NODE_ENV", "development" }, .{ "PROD", "true" } };
+    for (cases) |c| {
+        fake_name = c[0];
+        fake_value = c[1];
+        try testing.expect(!pm.isProduction(&fakeEnv));
+    }
+}
+
+test "set production port validates both ports before any request" {
+    var client = try pm.Client.init("http://127.0.0.1:1");
+    try testing.expectError(error.PortOutOfRange, client.setProductionPort(testing.allocator, 0, 80));
+    try testing.expectError(error.PortOutOfRange, client.setProductionPort(testing.allocator, 80, 70000));
+}

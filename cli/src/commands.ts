@@ -1,11 +1,12 @@
-import { ContractError, parseAppName, parseContainerId, parseEngine, parseImageRef, parseMode, parsePortNumber } from "../../contract/parse";
+import { ContractError, parseAppName, parseContainerId, parseEngine, parseImageRef, parseMode, parseOptionalPort, parsePortNumber } from "../../contract/parse";
 import { SOURCES, type Source } from "../../contract/types";
 import { ApiError, BackendDown, type Api } from "./api";
 import { flagInt, flagString, parseArgs, required, UsageError, type Args } from "./args";
+import { isProduction, PRODUCTION_VALUES, PRODUCTION_VARS, type Env } from "./env";
 import { containerEventsTable, containerSightingsTable, containersTable } from "./format";
 import { appsTable, clustersTable, eventsTable, listenersTable, registryTable, sightingsTable } from "./format";
 
-export type Io = { readonly out: (s: string) => void; readonly err: (s: string) => void; readonly confirm: (question: string) => Promise<boolean> };
+export type Io = { readonly out: (s: string) => void; readonly err: (s: string) => void; readonly confirm: (question: string) => Promise<boolean>; readonly env: Env };
 
 export const USAGE = `pmctl - ports-manager command line
 
@@ -17,8 +18,12 @@ usage: pmctl <command> [args] [--json]
   port <port>                     who uses a port, registry entry and history
   apps                            every app in the catalog
   app <name>                      ports and history of one app
-  next <app> [--from N] [--to N]  reserve the next free port for an app
-  register <app> <port>           register a port to an app
+  next <app> [--from N] [--to N] [--prod-port N]
+                                  reserve the next free port for an app
+  register <app> <port> [--prod-port N]
+                                  register a port to an app
+  prod-port <port> <prod-port>    set the production port of a registered port
+  resolve <app>                   the port an app uses here, production or not
   release <port>                  release a registered or reserved port
   kill <port> [--force] [--yes]   stop the process listening on a port (asks first)
   history [--limit N]             port open and close events and every port ever seen
@@ -35,7 +40,8 @@ usage: pmctl <command> [args] [--json]
   container-history [--limit N]   container start, stop and removal events
   help                            this help
 
-env PM_URL overrides the backend url (default http://127.0.0.1:4747)`;
+env PM_URL overrides the backend url (default http://127.0.0.1:4747)
+env ${PRODUCTION_VARS.join(", ")} set to ${PRODUCTION_VALUES.join(" or ")} makes resolve print the production port`;
 
 function source(args: Args): Source | null {
   const v = flagString(args, "source");
@@ -43,6 +49,10 @@ function source(args: Args): Source | null {
   const found = SOURCES.find((s) => s === v);
   if (found === undefined) throw new UsageError(`--source must be one of ${SOURCES.join(", ")}`);
   return found;
+}
+
+function prodPort(args: Args): number | null {
+  return parseOptionalPort(flagString(args, "prod-port"));
 }
 
 async function dispatch(args: Args, api: Api, io: Io): Promise<number> {
@@ -66,7 +76,7 @@ async function dispatch(args: Args, api: Api, io: Io): Promise<number> {
     case "port": {
       const info = await api.port(parsePortNumber(required(args, 1, "port")));
       show(info, () =>
-        [`port ${info.port} is ${info.free ? "free" : "taken"}`, info.registry ? `registered to ${info.registry.app} (${info.registry.kind})` : "not registered", "", listenersTable(info.live), "", sightingsTable(info.sightings)].join("\n"),
+        [`port ${info.port} is ${info.free ? "free" : "taken"}`, info.registry ? `registered to ${info.registry.app} (${info.registry.kind}), production port ${info.registry.productionPort}` : "not registered", "", listenersTable(info.live), "", sightingsTable(info.sightings)].join("\n"),
       );
       return 0;
     }
@@ -81,13 +91,25 @@ async function dispatch(args: Args, api: Api, io: Io): Promise<number> {
       return 0;
     }
     case "next": {
-      const r = await api.next(parseAppName(required(args, 1, "app")), flagInt(args, "from"), flagInt(args, "to"));
+      const r = await api.next(parseAppName(required(args, 1, "app")), flagInt(args, "from"), flagInt(args, "to"), prodPort(args));
       show(r, () => String(r.port));
       return 0;
     }
     case "register": {
-      const e = await api.register(parseAppName(required(args, 1, "app")), parsePortNumber(required(args, 2, "port")));
-      show(e, () => `registered ${e.port} to ${e.app}`);
+      const e = await api.register(parseAppName(required(args, 1, "app")), parsePortNumber(required(args, 2, "port")), prodPort(args));
+      show(e, () => `registered ${e.port} to ${e.app}, production port ${e.productionPort}`);
+      return 0;
+    }
+    case "prod-port": {
+      const e = await api.setProductionPort(parsePortNumber(required(args, 1, "port")), parsePortNumber(required(args, 2, "prod-port")));
+      show(e, () => `production port of ${e.port} (${e.app}) is ${e.productionPort}`);
+      return 0;
+    }
+    case "resolve": {
+      const a = await api.appPort(parseAppName(required(args, 1, "app")));
+      const production = isProduction(io.env);
+      const resolved = production ? a.productionPort : a.port;
+      show({ ...a, production, resolved }, () => String(resolved));
       return 0;
     }
     case "release": {

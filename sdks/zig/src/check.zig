@@ -18,6 +18,9 @@ fn run(client: *pm.Client, arena: std.mem.Allocator) !void {
     const reservation = try client.nextFreePort(arena, "sdk-zig");
     try out.print("reserved {d}\n", .{reservation.port});
     try out.flush();
+    _ = try client.setProductionPort(arena, reservation.port, 18080);
+    try out.print("resolved {d}\n", .{try client.resolvePort(arena, "sdk-zig")});
+    try out.flush();
 }
 
 fn fail(http: ?pm.HttpError, err: anyerror) noreturn {

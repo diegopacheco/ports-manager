@@ -30,6 +30,19 @@ final class PortsManagerClient(baseUrl: String = sys.env.getOrElse("PM_URL", Por
       .build()
     Tsv.parseReservation(send(request))
 
+  def setProductionPort(port: Int, productionPort: Int): AppPort =
+    Tsv.validatePort(port)
+    Tsv.validatePort(productionPort)
+    val request = builder(s"/v1/registry/$port/production?format=tsv")
+      .header("Content-Type", "application/json")
+      .PUT(HttpRequest.BodyPublishers.ofString(s"{\"productionPort\":$productionPort}"))
+      .build()
+    Tsv.parseAppPort(send(request))
+
+  def resolvePort(app: String): Int =
+    val found = Tsv.parseAppPort(send(get(s"/v1/apps/${encode(app)}/port?format=tsv")))
+    if PortsManagerClient.isProduction(sys.env.get) then found.productionPort else found.port
+
   private def get(path: String): HttpRequest = builder(path).GET().build()
 
   private def builder(path: String): HttpRequest.Builder =
@@ -45,3 +58,8 @@ final class PortsManagerClient(baseUrl: String = sys.env.getOrElse("PM_URL", Por
 
 object PortsManagerClient:
   val DefaultUrl = "http://127.0.0.1:4747"
+  val ProductionVars: List[String] = List("ENV", "ENVIRONMENT", "APP_ENV", "DEPLOY_ENV", "NODE_ENV")
+  private val ProductionValues = Set("prod", "production")
+
+  def isProduction(getenv: String => Option[String]): Boolean =
+    ProductionVars.exists(name => getenv(name).exists(v => ProductionValues.contains(v.trim.toLowerCase)))

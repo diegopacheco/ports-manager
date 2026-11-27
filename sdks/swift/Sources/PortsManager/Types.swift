@@ -1,3 +1,5 @@
+import Foundation
+
 public struct PortEntry: Equatable, Sendable {
     public let port: Int
     public let proto: String
@@ -15,6 +17,12 @@ public struct Reservation: Equatable, Sendable {
     public let app: String
 }
 
+public struct AppPort: Equatable, Sendable {
+    public let port: Int
+    public let productionPort: Int
+    public let app: String
+}
+
 public struct ParseError: Error, Equatable, CustomStringConvertible {
     public let reason: String
     public var description: String { "parse error: \(reason)" }
@@ -26,6 +34,16 @@ public struct InvalidPortError: Error, Equatable, CustomStringConvertible {
 }
 
 private let sources: Set<String> = ["host", "kind", "minikube"]
+
+public let productionVars = ["ENV", "ENVIRONMENT", "APP_ENV", "DEPLOY_ENV", "NODE_ENV"]
+
+private let productionValues: Set<String> = ["prod", "production"]
+
+public func isProduction(_ env: [String: String]) -> Bool {
+    productionVars.contains { name in
+        env[name].map { productionValues.contains($0.trimmingCharacters(in: .whitespaces).lowercased()) } ?? false
+    }
+}
 
 public func validatePort(_ port: Int) throws -> Int {
     guard (1...65535).contains(port) else { throw InvalidPortError(port: port) }
@@ -41,6 +59,13 @@ public func parseReservation(_ body: String) throws -> Reservation {
     guard all.count == 1 else { throw ParseError(reason: "expected one reservation line, got \(all.count)") }
     let f = try fields(all[0], 2)
     return Reservation(port: try integer(f[0], "port"), app: f[1])
+}
+
+public func parseAppPort(_ body: String) throws -> AppPort {
+    let all = lines(body)
+    guard all.count == 1 else { throw ParseError(reason: "expected one app port line, got \(all.count)") }
+    let f = try fields(all[0], 3)
+    return AppPort(port: try integer(f[0], "port"), productionPort: try integer(f[1], "production port"), app: f[2])
 }
 
 private func parseEntry(_ line: String) throws -> PortEntry {

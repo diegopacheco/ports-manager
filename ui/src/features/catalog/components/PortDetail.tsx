@@ -18,7 +18,13 @@ export function PortDetail({ port, onClose, onKill }: PortDetailProps) {
         <div className="detail">
           <div className="detail-row">
             <Badge text={data.free ? "free" : "taken"} tone={data.free ? "ok" : "warn"} />
-            {data.registry ? <span>registered to <strong>{data.registry.app}</strong> ({data.registry.kind})</span> : <span className="muted">not registered</span>}
+            {data.registry ? (
+              <span>
+                registered to <strong>{data.registry.app}</strong> ({data.registry.kind}), production port <strong className="mono">{data.registry.productionPort}</strong>
+              </span>
+            ) : (
+              <span className="muted">not registered</span>
+            )}
             {killable && (
               <button type="button" className="btn btn-danger btn-sm" onClick={() => onKill(killable)}>
                 Stop app

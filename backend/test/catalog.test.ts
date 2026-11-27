@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { openStore } from "../src/catalog/store";
 import { DomainError } from "../src/errors";
 import { harness, hostListener } from "./fakes";
 
@@ -148,5 +150,72 @@ describe("apps", () => {
       { app: "node", ports: [5010, 5011], sources: ["host"], live: true },
     ]);
     expect(() => h.catalog.app("ghost")).toThrow(DomainError);
+  });
+});
+
+describe("production port", () => {
+  test("when no production port is passed the registered or reserved port is the production port, so production and dev agree until told otherwise", async () => {
+    const h = harness({ from: 5200, to: 5299 });
+    await h.catalog.register("billing", 5250);
+    const reserved = await h.catalog.nextFree("orders", null);
+    expect(h.store.registryAt(5250)?.productionPort).toBe(5250);
+    expect(h.store.registryAt(reserved.port)?.productionPort).toBe(reserved.port);
+    expect(h.catalog.appPort("billing")).toEqual({ app: "billing", port: 5250, productionPort: 5250 });
+  });
+
+  test("a production port can be passed when registering or reserving, and set later on an entry that already exists", async () => {
+    const h = harness({ from: 5300, to: 5399 });
+    await h.catalog.register("billing", 5301, 8080);
+    const reserved = await h.catalog.nextFree("orders", null, 9090);
+    expect(h.catalog.appPort("orders")).toEqual({ app: "orders", port: reserved.port, productionPort: 9090 });
+    await h.catalog.setProductionPort(5301, 443);
+    expect(h.catalog.appPort("billing")).toEqual({ app: "billing", port: 5301, productionPort: 443 });
+  });
+
+  test("production ports belong to another machine, so two apps may share one and it may match a busy local port", async () => {
+    const h = harness();
+    h.setHost([hostListener(8080, "nginx")]);
+    await h.catalog.refreshHost();
+    await h.catalog.register("billing", 5401, 8080);
+    await h.catalog.register("orders", 5402, 8080);
+    expect(h.catalog.registry().map((r) => r.productionPort)).toEqual([8080, 8080]);
+  });
+
+  test("registering the same port again without a production port keeps the one that was set instead of silently dropping it", async () => {
+    const h = harness();
+    await h.catalog.register("billing", 5410, 8443);
+    await h.catalog.register("billing", 5410);
+    expect(h.catalog.appPort("billing").productionPort).toBe(8443);
+  });
+
+  test("setting the production port of a port nobody registered is refused", async () => {
+    const h = harness();
+    await expect(h.catalog.setProductionPort(5999, 80)).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  test("an app that only runs uses its live port for both, and a registered port wins over a live one", async () => {
+    const h = harness();
+    h.setHost([hostListener(5502, "vite"), hostListener(5501, "vite"), hostListener(5600, "billing")]);
+    await h.catalog.refreshHost();
+    expect(h.catalog.appPort("vite")).toEqual({ app: "vite", port: 5501, productionPort: 5501 });
+    await h.catalog.register("billing", 5500, 8080);
+    expect(h.catalog.appPort("billing")).toEqual({ app: "billing", port: 5500, productionPort: 8080 });
+    expect(() => h.catalog.appPort("ghost")).toThrow(DomainError);
+  });
+
+  test("auto-registry claims the used port as the production port of the running app", async () => {
+    const h = harness();
+    await h.catalog.setMode("auto-registry");
+    h.setHost([hostListener(5700, "redis")]);
+    await h.catalog.refreshHost();
+    expect(h.catalog.registry()[0]).toMatchObject({ port: 5700, productionPort: 5700, kind: "auto" });
+  });
+
+  test("a catalog written before production ports existed is upgraded in place and its entries default to their own port", () => {
+    const db = new Database(":memory:", { strict: true });
+    db.exec("CREATE TABLE registry (port INTEGER PRIMARY KEY, app TEXT NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL)");
+    db.exec("INSERT INTO registry VALUES (5800, 'legacy', 'manual', '2025-01-01T00:00:00.000Z')");
+    const store = openStore(db);
+    expect(store.registry()).toEqual([{ port: 5800, app: "legacy", kind: "manual", productionPort: 5800, createdAt: "2025-01-01T00:00:00.000Z" }]);
   });
 });

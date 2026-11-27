@@ -52,5 +52,9 @@ export const registryColumns = registryHelper.columns([
   registryHelper.accessor("port", { header: "Port", cell: (c) => <span className="mono strong">{c.getValue()}</span> }),
   registryHelper.accessor("app", { header: "App", cell: (c) => <span className="strong">{c.getValue()}</span> }),
   registryHelper.accessor("kind", { header: "Kind", cell: (c) => <Badge text={c.getValue()} tone={c.getValue() === "reserved" ? "accent" : c.getValue() === "manual" ? "ok" : "muted"} /> }),
+  registryHelper.accessor("productionPort", {
+    header: "Production",
+    cell: (c) => <span className={c.getValue() === c.row.original.port ? "mono muted" : "mono strong"}>{c.getValue()}</span>,
+  }),
   registryHelper.accessor("createdAt", { header: "Since", cell: (c) => time(c.getValue()) }),
 ]);

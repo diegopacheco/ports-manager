@@ -19,6 +19,14 @@ func main() {
 		fail(err)
 	}
 	fmt.Printf("reserved %d\n", reservation.Port)
+	if _, err := client.SetProductionPort(reservation.Port, 18080); err != nil {
+		fail(err)
+	}
+	resolved, err := client.ResolvePort("sdk-go")
+	if err != nil {
+		fail(err)
+	}
+	fmt.Printf("resolved %d\n", resolved)
 }
 
 func fail(err error) {

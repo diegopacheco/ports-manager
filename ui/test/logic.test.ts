@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { ContractError, parseOptionalPort } from "../../contract/parse";
 import type { Listener } from "../../contract/types";
+import { HARBOR, harborRects } from "../src/components/harbor";
 import { canKill, countBySource, filterListeners } from "../src/features/catalog/filter";
 import { dockedOn, hidePanel, loadPanels, restorePanel, sideOf } from "../src/features/panels/state";
 
@@ -44,5 +46,26 @@ describe("panel docking", () => {
     expect(Object.keys(loadPanels(saved))).toEqual(["x"]);
     expect(loadPanels("not json")).toEqual({});
     expect(loadPanels(JSON.stringify({ y: { id: 1 } }))).toEqual({});
+  });
+});
+
+describe("production port field", () => {
+  test("an empty field means no production port, so the backend uses the port itself, never port 0", () => {
+    expect(parseOptionalPort("")).toBeNull();
+    expect(parseOptionalPort("   ")).toBeNull();
+    expect(parseOptionalPort("8080")).toBe(8080);
+    expect(() => parseOptionalPort("0")).toThrow(ContractError);
+    expect(() => parseOptionalPort("http")).toThrow(ContractError);
+  });
+});
+
+describe("harbor header", () => {
+  test("cranes, ship and lighthouse stay below the brand and buttons at every window width, so the header stays readable", () => {
+    for (const width of [90, 130, 200, 427, 640]) {
+      const ground = harborRects(width).filter((r) => r.layer === "ground");
+      expect(ground.length).toBeGreaterThan(0);
+      expect(Math.min(...ground.map((r) => r.y))).toBeGreaterThanOrEqual(HARBOR.controlsRows);
+      expect(Math.max(...ground.map((r) => r.y + r.h))).toBeLessThanOrEqual(HARBOR.rows);
+    }
   });
 });

@@ -40,8 +40,9 @@ function useCatalogMutation<TInput, TResult>(fn: (input: TInput) => Promise<TRes
 }
 
 export const useKill = () => useCatalogMutation((input: { port: number; force: boolean }) => catalogApi.kill(input.port, input.force));
-export const useNextPort = () => useCatalogMutation((app: string) => catalogApi.next(app));
-export const useRegister = () => useCatalogMutation((input: { app: string; port: number }) => catalogApi.register(input.app, input.port));
+export const useNextPort = () => useCatalogMutation((input: { app: string; productionPort: number | null }) => catalogApi.next(input.app, input.productionPort));
+export const useRegister = () => useCatalogMutation((input: { app: string; port: number; productionPort: number | null }) => catalogApi.register(input.app, input.port, input.productionPort));
+export const useSetProductionPort = () => useCatalogMutation((input: { port: number; productionPort: number }) => catalogApi.setProductionPort(input.port, input.productionPort));
 export const useRelease = () => useCatalogMutation((port: number) => catalogApi.release(port));
 export const useSetMode = () => useCatalogMutation((mode: Mode) => catalogApi.setMode(mode));
 export const useStopContainer = () => useCatalogMutation((input: { engine: Engine; id: string }) => catalogApi.stopContainer(input.engine, input.id));

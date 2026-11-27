@@ -14,6 +14,8 @@ final case class PortEntry(
 
 final case class Reservation(port: Int, app: String)
 
+final case class AppPort(port: Int, productionPort: Int, app: String)
+
 final class ParseException(message: String) extends RuntimeException(message)
 
 object Tsv:
@@ -32,6 +34,14 @@ object Tsv:
         if f.length != 2 then throw ParseException(s"expected 2 fields, got ${f.length}")
         Reservation(port(f(0)), f(1))
       case other => throw ParseException(s"expected one reservation line, got ${other.length}")
+
+  def parseAppPort(body: String): AppPort =
+    lines(body) match
+      case List(line) =>
+        val f = fields(line)
+        if f.length != 3 then throw ParseException(s"expected 3 fields, got ${f.length}")
+        AppPort(port(f(0)), port(f(1)), f(2))
+      case other => throw ParseException(s"expected one app port line, got ${other.length}")
 
   private[portsmanager] def parseLine(line: String): PortEntry =
     val f = fields(line)

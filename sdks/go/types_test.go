@@ -92,3 +92,44 @@ func TestGetPortValidatesBeforeRequest(t *testing.T) {
 		t.Fatalf("expected validation error, got %v", err)
 	}
 }
+
+func TestParseAppPort(t *testing.T) {
+	got, err := ParseAppPort("4100\t8080\tsdk-go\n")
+	if err != nil || got != (AppPort{Port: 4100, ProductionPort: 8080, App: "sdk-go"}) {
+		t.Fatalf("got %+v %v", got, err)
+	}
+	for _, b := range []string{"", "4100\tsdk\n", "4100\tx\tsdk\n", "1\t2\ta\n3\t4\tb\n"} {
+		if _, err := ParseAppPort(b); err == nil {
+			t.Errorf("expected error for %q", b)
+		}
+	}
+}
+
+func TestEverySupportedVariableSetToProdOrProductionMeansProduction(t *testing.T) {
+	for _, name := range ProductionVars {
+		for _, value := range []string{"prod", "production", " PROD "} {
+			env := map[string]string{name: value}
+			if !IsProduction(func(k string) string { return env[k] }) {
+				t.Errorf("%s=%q should be production", name, value)
+			}
+		}
+	}
+}
+
+func TestOtherValuesAndVariablesAreNotProduction(t *testing.T) {
+	for _, env := range []map[string]string{{}, {"ENV": "staging"}, {"ENV": "preprod"}, {"NODE_ENV": "development"}, {"PROD": "true"}} {
+		if IsProduction(func(k string) string { return env[k] }) {
+			t.Errorf("%v should not be production", env)
+		}
+	}
+}
+
+func TestSetProductionPortValidatesBeforeRequest(t *testing.T) {
+	c := NewClient("http://127.0.0.1:1")
+	if _, err := c.SetProductionPort(0, 80); err == nil {
+		t.Fatal("expected validation error for port 0")
+	}
+	if _, err := c.SetProductionPort(80, 70000); err == nil {
+		t.Fatal("expected validation error for production port 70000")
+	}
+}

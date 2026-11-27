@@ -25,13 +25,27 @@ public struct Client: Sendable {
     }
 
     public func getApp(_ name: String) async throws -> [PortEntry] {
-        let encoded = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? name
-        return try parseEntries(await request("GET", "/v1/apps/\(encoded)"))
+        try parseEntries(await request("GET", "/v1/apps/\(encoded(name))"))
     }
 
     public func nextFreePort(_ app: String) async throws -> Reservation {
         let body = try JSONSerialization.data(withJSONObject: ["app": app])
         return try parseReservation(await request("POST", "/v1/ports/next", body))
+    }
+
+    public func setProductionPort(_ port: Int, _ productionPort: Int) async throws -> AppPort {
+        let path = "/v1/registry/\(try validatePort(port))/production"
+        let body = try JSONSerialization.data(withJSONObject: ["productionPort": try validatePort(productionPort)])
+        return try parseAppPort(await request("PUT", path, body))
+    }
+
+    public func resolvePort(_ app: String) async throws -> Int {
+        let found = try parseAppPort(await request("GET", "/v1/apps/\(encoded(app))/port"))
+        return isProduction(ProcessInfo.processInfo.environment) ? found.productionPort : found.port
+    }
+
+    private func encoded(_ name: String) -> String {
+        name.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? name
     }
 
     private func request(_ method: String, _ path: String, _ body: Data? = nil) async throws -> String {

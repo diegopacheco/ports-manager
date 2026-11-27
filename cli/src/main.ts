@@ -12,5 +12,6 @@ const code = await run(Bun.argv.slice(2), createHttpApi(loadConfig().apiUrl), {
   out: (s) => process.stdout.write(s + "\n"),
   err: (s) => process.stderr.write(s + "\n"),
   confirm,
+  env: Bun.env,
 });
 process.exit(code);

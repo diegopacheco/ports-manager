@@ -14,11 +14,14 @@ defer arena.deinit();
 var client = try pm.Client.fromEnv(arena.allocator());
 const ports = try client.listPorts(arena.allocator());
 const r = try client.nextFreePort(arena.allocator(), "my-app");
+_ = try client.setProductionPort(arena.allocator(), r.port, 8080);
+const port = try client.resolvePort(arena.allocator(), "my-app");
 ```
 
 The base URL is `http://127.0.0.1:4747`, overridden by the `PM_URL` env var or `Client.init("http://host:port")`.
 Results borrow memory from the allocator you pass, so use an arena.
 A non 2xx response returns `error.HttpStatus` and sets `client.last_error` to the status and body.
+`resolvePort` returns the production port when `ENV`, `ENVIRONMENT`, `APP_ENV`, `DEPLOY_ENV` or `NODE_ENV` is `prod` or `production` (any case), and the normal port otherwise. A port registered without a production port uses itself in production.
 
 ## Build
 

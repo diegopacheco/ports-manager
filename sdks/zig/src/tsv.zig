@@ -19,6 +19,12 @@ pub const Reservation = struct {
     app: []const u8,
 };
 
+pub const AppPort = struct {
+    port: u16,
+    production_port: u16,
+    app: []const u8,
+};
+
 pub const ParseError = error{ FieldCount, LineCount, InvalidInteger, PortOutOfRange, UnknownSource };
 
 pub fn validatePort(port: i64) error{PortOutOfRange}!u16 {
@@ -44,6 +50,15 @@ pub fn parseReservation(body: []const u8) ParseError!Reservation {
     var f: [2][]const u8 = undefined;
     try fields(line, &f);
     return .{ .port = try portField(f[0]), .app = f[1] };
+}
+
+pub fn parseAppPort(body: []const u8) ParseError!AppPort {
+    var it = lines(body) orelse return error.LineCount;
+    const line = it.next() orelse return error.LineCount;
+    if (it.next() != null) return error.LineCount;
+    var f: [3][]const u8 = undefined;
+    try fields(line, &f);
+    return .{ .port = try portField(f[0]), .production_port = try portField(f[1]), .app = f[2] };
 }
 
 pub fn parseLine(line: []const u8) ParseError!PortEntry {

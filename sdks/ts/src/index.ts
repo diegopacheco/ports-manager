@@ -1,2 +1,15 @@
 export { Client } from "./client";
-export { ParseError, PortsManagerError, parseEntries, parseReservation, validatePort, type PortEntry, type Reservation, type Source } from "./types";
+export {
+  PRODUCTION_VARS,
+  ParseError,
+  PortsManagerError,
+  isProduction,
+  parseAppPort,
+  parseEntries,
+  parseReservation,
+  validatePort,
+  type AppPort,
+  type PortEntry,
+  type Reservation,
+  type Source,
+} from "./types";

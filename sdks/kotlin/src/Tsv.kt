@@ -14,6 +14,8 @@ data class PortEntry(
 
 data class Reservation(val port: Int, val app: String)
 
+data class AppPort(val port: Int, val productionPort: Int, val app: String)
+
 class ParseException(message: String) : RuntimeException(message)
 
 private val SOURCES = setOf("host", "kind", "minikube")
@@ -31,6 +33,14 @@ fun parseReservation(body: String): Reservation {
     val f = lines[0].split("\t")
     if (f.size != 2) throw ParseException("expected 2 fields, got ${f.size}")
     return Reservation(port(f[0]), f[1])
+}
+
+fun parseAppPort(body: String): AppPort {
+    val lines = lines(body)
+    if (lines.size != 1) throw ParseException("expected one app port line, got ${lines.size}")
+    val f = lines[0].split("\t")
+    if (f.size != 3) throw ParseException("expected 3 fields, got ${f.size}")
+    return AppPort(port(f[0]), port(f[1]), f[2])
 }
 
 internal fun parseLine(line: String): PortEntry {

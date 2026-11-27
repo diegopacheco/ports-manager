@@ -28,6 +28,14 @@ struct Reservation {
     bool operator==(const Reservation&) const = default;
 };
 
+struct AppPort {
+    int port;
+    int production_port;
+    std::string app;
+
+    bool operator==(const AppPort&) const = default;
+};
+
 class ParseError : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
@@ -36,6 +44,7 @@ public:
 int validate_port(int port);
 std::vector<PortEntry> parse_ports(const std::string& body);
 Reservation parse_reservation(const std::string& body);
+AppPort parse_app_port(const std::string& body);
 std::string json_quote(const std::string& s);
 
 }

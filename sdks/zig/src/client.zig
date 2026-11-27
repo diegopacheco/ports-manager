@@ -3,6 +3,20 @@ const tsv = @import("tsv.zig");
 
 pub const default_url = "http://127.0.0.1:4747";
 
+pub const production_vars = [_][]const u8{ "ENV", "ENVIRONMENT", "APP_ENV", "DEPLOY_ENV", "NODE_ENV" };
+
+pub fn isProduction(getenv: *const fn ([]const u8) ?[]const u8) bool {
+    for (production_vars) |name| {
+        const value = std.mem.trim(u8, getenv(name) orelse continue, " \t\r\n");
+        if (std.ascii.eqlIgnoreCase(value, "prod") or std.ascii.eqlIgnoreCase(value, "production")) return true;
+    }
+    return false;
+}
+
+fn processEnv(name: []const u8) ?[]const u8 {
+    return std.posix.getenv(name);
+}
+
 pub const HttpError = struct {
     status: u16,
     body: []const u8,
@@ -55,8 +69,22 @@ pub const Client = struct {
         return tsv.parseReservation(try self.request(arena, "POST", "/v1/ports/next?format=tsv", body));
     }
 
+    pub fn setProductionPort(self: *Client, arena: std.mem.Allocator, port: i64, production_port: i64) !tsv.AppPort {
+        const p = try tsv.validatePort(port);
+        const prod = try tsv.validatePort(production_port);
+        const path = try std.fmt.allocPrint(arena, "/v1/registry/{d}/production?format=tsv", .{p});
+        const body = try std.fmt.allocPrint(arena, "{{\"productionPort\":{d}}}", .{prod});
+        return tsv.parseAppPort(try self.request(arena, "PUT", path, body));
+    }
+
+    pub fn resolvePort(self: *Client, arena: std.mem.Allocator, app: []const u8) !u16 {
+        const path = try std.fmt.allocPrint(arena, "/v1/apps/{s}/port?format=tsv", .{try encode(arena, app)});
+        const found = try tsv.parseAppPort(try self.request(arena, "GET", path, ""));
+        return if (isProduction(&processEnv)) found.production_port else found.port;
+    }
+
     fn request(self: *Client, arena: std.mem.Allocator, method: []const u8, path: []const u8, body: []const u8) ![]const u8 {
-        const content = if (std.mem.eql(u8, method, "POST"))
+        const content = if (body.len > 0)
             try std.fmt.allocPrint(arena, "Content-Type: application/json\r\nContent-Length: {d}\r\n", .{body.len})
         else
             "";

@@ -21,6 +21,7 @@ const PATHS = {
   containers: "M21 8l-9-5-9 5 9 5zM3 8v8l9 5 9-5V8M12 13v8",
   stop: "M7 7h10v10H7z",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+  production: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -56,6 +56,19 @@ object TsvTest:
 
     check("json quote", Tsv.jsonQuote("a\"b\\c"), "\"a\\\"b\\\\c\"")
 
+    check("app port", Tsv.parseAppPort("4100\t8080\tsdk-scala\n"), AppPort(4100, 8080, "sdk-scala"))
+    fails("app port two fields")(Tsv.parseAppPort("4100\tsdk\n"))
+    fails("app port bad production port")(Tsv.parseAppPort("4100\tx\tsdk\n"))
+    fails("app port two lines")(Tsv.parseAppPort("1\t2\ta\n3\t4\tb\n"))
+    fails("app port empty")(Tsv.parseAppPort(""))
+
+    for name <- PortsManagerClient.ProductionVars; value <- List("prod", "production", " PROD ") do
+      check(s"$name=$value is production", PortsManagerClient.isProduction(k => Option.when(k == name)(value)), true)
+    for env <- List(Map.empty[String, String], Map("ENV" -> "staging"), Map("ENV" -> "preprod"), Map("NODE_ENV" -> "development"), Map("PROD" -> "true")) do
+      check(s"$env is not production", PortsManagerClient.isProduction(env.get), false)
+    fails("set production port 0")(PortsManagerClient("http://127.0.0.1:1").setProductionPort(0, 80))
+    fails("set production port 70000")(PortsManagerClient("http://127.0.0.1:1").setProductionPort(80, 70000))
+
     if failures > 0 then
       println(s"FAILED $failures")
       sys.exit(1)

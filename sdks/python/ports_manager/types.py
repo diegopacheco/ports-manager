@@ -1,7 +1,9 @@
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Mapping, Optional
 
 SOURCES = ("host", "kind", "minikube")
+PRODUCTION_VARS = ("ENV", "ENVIRONMENT", "APP_ENV", "DEPLOY_ENV", "NODE_ENV")
+PRODUCTION_VALUES = ("prod", "production")
 
 
 class ParseError(ValueError):
@@ -25,6 +27,17 @@ class PortEntry:
 class Reservation:
     port: int
     app: str
+
+
+@dataclass(frozen=True)
+class AppPort:
+    port: int
+    production_port: int
+    app: str
+
+
+def is_production(env: Mapping[str, str]) -> bool:
+    return any(env.get(name, "").strip().lower() in PRODUCTION_VALUES for name in PRODUCTION_VARS)
 
 
 def validate_port(port: int) -> int:
@@ -81,3 +94,11 @@ def parse_reservation(body: str) -> Reservation:
         raise ParseError(f"expected one reservation line, got {len(lines)}")
     port, app = _fields(lines[0], 2)
     return Reservation(port=_int(port, "port"), app=app)
+
+
+def parse_app_port(body: str) -> AppPort:
+    lines = _lines(body)
+    if len(lines) != 1:
+        raise ParseError(f"expected one app port line, got {len(lines)}")
+    port, production_port, app = _fields(lines[0], 3)
+    return AppPort(port=_int(port, "port"), production_port=_int(production_port, "production port"), app=app)

@@ -10,6 +10,14 @@ export class PortsManagerError extends Error {
 
 const SOURCES = ["host", "kind", "minikube"];
 
+export const PRODUCTION_VARS = ["ENV", "ENVIRONMENT", "APP_ENV", "DEPLOY_ENV", "NODE_ENV"];
+
+const PRODUCTION_VALUES = ["prod", "production"];
+
+export function isProduction(env) {
+  return PRODUCTION_VARS.some((name) => PRODUCTION_VALUES.includes(env[name]?.trim().toLowerCase() ?? ""));
+}
+
 export function validatePort(port) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new RangeError(`port must be an integer between 1 and 65535, got ${port}`);
@@ -66,4 +74,11 @@ export function parseReservation(body) {
   if (all.length !== 1) throw new ParseError(`expected one reservation line, got ${all.length}`);
   const [port, app] = fields(all[0], 2);
   return { port: integer(port, "port"), app };
+}
+
+export function parseAppPort(body) {
+  const all = lines(body);
+  if (all.length !== 1) throw new ParseError(`expected one app port line, got ${all.length}`);
+  const [port, productionPort, app] = fields(all[0], 3);
+  return { port: integer(port, "port"), productionPort: integer(productionPort, "production port"), app };
 }
