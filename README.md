@@ -2,9 +2,9 @@
 
 <h1 align="center">Ports Manager</h1>
 
-Ports Manager is a macOS menu bar app that catalogs every port and app running on your machine, in your kind and minikube clusters and in your podman or docker containers. It hands out the next free port with a guarantee that two callers never get the same one, keeps the history of what ran where, and lets you stop the app on a port, stop a container or delete an image. The same features are available from the tray UI, a REST API, the `pmctl` CLI, SDKs in 11 languages and an agent skill.
+<p align="center"><a href="https://diegopacheco.github.io/ports-manager/"><b>Landing page: diegopacheco.github.io/ports-manager</b></a></p>
 
-Landing page: https://diegopacheco.github.io/ports-manager/
+Ports Manager is a macOS menu bar app that catalogs every port and app running on your machine, in your kind and minikube clusters and in your podman or docker containers. It hands out the next free port with a guarantee that two callers never get the same one, keeps the history of what ran where, and lets you stop the app on a port, stop a container or delete an image. The same features are available from the tray UI, a REST API, the `pmctl` CLI, SDKs in 11 languages and an agent skill.
 
 ## How it works
 
