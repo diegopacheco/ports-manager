@@ -350,27 +350,27 @@ const last=document.createElement('span');last.className='ln c';last.appendChild
 const tio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){tio.unobserve(e.target);play(e.target,scripts[e.target.id])}}),{threshold:.3});
 document.querySelectorAll('.term').forEach(t=>tio.observe(t));</script>
 <script>const LAND={"sky":["#dfe7ee","#e7ecef","#eef0ef","#f2f3f1","#f4f5f3"],"skyH":188,"sun":[60,110,12],"sunCol":"#fff0d6","glow":"#f8efe2","clouds":[[150,98,2],[250,118,1],[90,140,1]],"cloudCol":"#ffffff","hills":[["#cfd9cc",178,7,0.035,1],["#b3c7b1",188,6,0.05,2],["#94b39a",198,4,0.07,3]],"sea":["#8fb3c9","#d2e2ea"],"seaY":208,"dock":"#c9b08a","dockShade":"#9a7d58","cont":["#ff7a1a","#f2c14e","#5aa58a","#5c7fb8"],"crane":"#f2c14e","rope":"#3b3a40","hull":"#5c7fb8","cabin":"#fff","rock":"#a9a39a","light1":"#ff7a1a","light2":"#fff","lamp":"#ffd84a","roofL":"#3b3a40","birds":[[200,140],[212,136],[224,142]],"bird":"#3b3a40","H":240,"isles":[]};
-function land(cv,L){const W=320,H=L.H||170;cv.width=W;cv.height=H;const c=cv.getContext("2d");c.imageSmoothingEnabled=false;
+function land(cv,L,t=0){const W=320,H=L.H||170;if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;const c=cv.getContext("2d");c.imageSmoothingEnabled=false;
 const n=L.sky.length;for(let i=0;i<n;i++){c.fillStyle=L.sky[i];c.fillRect(0,Math.floor(i*L.skyH/n),W,Math.ceil(L.skyH/n)+1)}c.fillStyle=L.sky[n-1];c.fillRect(0,L.skyH,W,H-L.skyH);
 if(L.stars){c.fillStyle=L.stars;for(let i=0;i<90;i++){const x=(i*73+11)%W,y=(i*37+5)%(L.skyH-30);c.fillRect(x,y,1,1);if(i%11===0){c.fillRect(x-1,y,3,1);c.fillRect(x,y-1,1,3)}}}
 const disc=(cx,cy,r,col)=>{c.fillStyle=col;for(let y=-r;y<=r;y++){const w=Math.round(Math.sqrt(r*r-y*y));c.fillRect(cx-w,cy+y,w*2,1)}};
 if(L.glow){disc(L.sun[0],L.sun[1],L.sun[2]+6,L.glow);}disc(L.sun[0],L.sun[1],L.sun[2],L.sunCol);if(L.moonCut){c.fillStyle=L.moonCut;const r=L.sun[2];for(let y=-r;y<=r;y++){const w=Math.round(Math.sqrt(r*r-y*y));c.fillRect(L.sun[0]-w+5,L.sun[1]+y-3,w*2,1)}}
 const cloud=(x,y,s,col)=>{c.fillStyle=col;c.fillRect(x,y+3*s,18*s,3*s);c.fillRect(x+3*s,y+s,7*s,3*s);c.fillRect(x+8*s,y,6*s,4*s);c.fillRect(x+1*s,y+2*s,15*s,2*s)};
-for(const [x,y,s] of (L.clouds||[]))cloud(x,y,s,L.cloudCol);
+for(const [x,y,s] of (L.clouds||[]))cloud(Math.round(((x+t*(1.5+s)) % (W+60)+W+60) % (W+60))-40,y,s,L.cloudCol);
 const isle=(x,y,w,col,grass)=>{for(let i=0;i<8;i++){c.fillStyle=col;c.fillRect(x+i,y+i,w-2*i,1)}c.fillStyle=grass;c.fillRect(x-1,y-2,w+2,3)};
 for(const [x,y,w] of (L.isles||[])){isle(x,y,w,L.isleRock,L.isleGrass);c.fillStyle=L.cont[0];c.fillRect(x+4,y-7,6,5);c.fillStyle=L.roof;c.fillRect(x+3,y-9,8,2);c.fillStyle=L.cont[2];c.fillRect(x+w-10,y-6,5,4)}
 L.hills.forEach(([col,base,amp,f,ph])=>{c.fillStyle=col;for(let x=0;x<W;x++){const h=Math.round(base+amp*Math.sin(x*f+ph)+amp*.5*Math.sin(x*f*2.3+ph*1.7));c.fillRect(x,h,1,H-h)}});
 if(L.trees){const hl=L.hills[L.trees.hill];for(const x of L.trees.xs){const h=Math.round(hl[1]+hl[2]*Math.sin(x*hl[3]+hl[4])+hl[2]*.5*Math.sin(x*hl[3]*2.3+hl[4]*1.7));c.fillStyle=L.trees.trunk;c.fillRect(x,h-4,1,4);c.fillStyle=L.trees.crown;c.fillRect(x-2,h-8,5,4);c.fillRect(x-1,h-10,3,2);if(L.trees.dot){c.fillStyle=L.trees.dot;c.fillRect(x-1,h-8,1,1);c.fillRect(x+1,h-6,1,1)}}}
-c.fillStyle=L.sea[0];c.fillRect(0,L.seaY,W,H-L.seaY);c.fillStyle=L.sea[1];for(let i=0;i<80;i++)c.fillRect((i*41)%W,L.seaY+3+(i*7)%(H-L.seaY-4),5,1);
+c.fillStyle=L.sea[0];c.fillRect(0,L.seaY,W,H-L.seaY);c.fillStyle=L.sea[1];for(let i=0;i<80;i++)c.fillRect(Math.round((i*41+t*(4+(i%3)*2))%W),L.seaY+3+(i*7)%(H-L.seaY-4),5,1);
 const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};const sy=L.seaY;
 r(14,sy-3,110,5,L.dock);r(14,sy+2,110,2,L.dockShade);
 for(let s=0;s<5;s++)for(let k=0;k<3-(s%2);k++)r(22+s*11,sy-7-k*4,10,4,L.cont[(s+k)%4]);
 for(let s=0;s<4;s++)for(let k=0;k<2;k++)r(80+s*10,sy-7-k*4,9,4,L.cont[(s*3+k+1)%4]);
 const crane=(x)=>{r(x,sy-34,2,31,L.crane);r(x-14,sy-34,30,2,L.crane);r(x-12,sy-32,1,8,L.rope);r(x-14,sy-24,4,3,L.cont[1])};crane(70);crane(116);
-r(150,sy+6,62,6,L.hull);r(154,sy+4,54,2,L.hull);for(let s=0;s<5;s++)for(let k=0;k<2;k++)r(157+s*10,sy-4-k*4,9,4,L.cont[(s+k*2)%4]);r(204,sy-6,6,10,L.cabin);
-r(268,sy-2,26,6,L.rock);for(let z=0;z<9;z++)r(277,sy-4-z*3,6,3,z%2?L.light1:L.light2);r(276,sy-32,8,3,L.lamp);r(275,sy-35,10,3,L.roofL);
+const bx=Math.round(Math.sin(t*0.25)*8),by=Math.round(Math.sin(t*1.6));r(150+bx,sy+6+by,62,6,L.hull);r(154+bx,sy+4+by,54,2,L.hull);for(let s=0;s<5;s++)for(let k=0;k<2;k++)r(157+bx+s*10,sy-4-k*4+by,9,4,L.cont[(s+k*2)%4]);r(204+bx,sy-6+by,6,10,L.cabin);
+r(268,sy-2,26,6,L.rock);for(let z=0;z<9;z++)r(277,sy-4-z*3,6,3,z%2?L.light1:L.light2);r(276,sy-32,8,3,Math.floor(t*1.5)%2?L.lamp:"#fff6c8");r(275,sy-35,10,3,L.roofL);
 if(L.beam){c.fillStyle=L.beam;for(let i=0;i<30;i++)c.fillRect(250-i*2,sy-31+Math.round(i*.3),2,1+Math.round(i*.15))}
-c.fillStyle=L.bird||"#2b1d2f";for(const [x,y] of (L.birds||[])){c.fillRect(x,y,2,1);c.fillRect(x+2,y+1,1,1);c.fillRect(x+3,y,2,1)}}
-document.querySelectorAll("canvas[data-land]").forEach(cv=>land(cv,LAND));
+c.fillStyle=L.bird||"#2b1d2f";(L.birds||[]).forEach(([x0,y0],i)=>{const x=Math.round(((x0+t*7)%(W+40)+W+40)%(W+40))-20,y=y0+Math.round(Math.sin(t*0.9+i)*3),up=Math.floor(t*5+i)%2;if(up){c.fillRect(x,y-1,1,1);c.fillRect(x+1,y,1,1);c.fillRect(x+2,y+1,1,1);c.fillRect(x+3,y,1,1);c.fillRect(x+4,y-1,1,1)}else{c.fillRect(x,y,2,1);c.fillRect(x+2,y+1,1,1);c.fillRect(x+3,y,2,1)}})}
+document.querySelectorAll("canvas[data-land]").forEach(cv=>{land(cv,LAND);if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;let last=0;const tick=(ms)=>{if(ms-last>83){last=ms;land(cv,LAND,ms/1000)}requestAnimationFrame(tick)};requestAnimationFrame(tick)});
 </script></body>
 </html>
