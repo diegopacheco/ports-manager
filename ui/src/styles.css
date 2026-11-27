@@ -1,24 +1,26 @@
 :root {
-  --bg: #f6f7fb;
-  --surface: #ffffff;
-  --ink: #1f2440;
-  --muted: #6b7090;
-  --line: #e4e6f0;
-  --accent: #4f46e5;
-  --accent-2: #0ea5a4;
-  --accent-soft: #eef0ff;
-  --ok: #0f9f6e;
-  --ok-soft: #e6f7f0;
-  --warn: #c2410c;
-  --warn-soft: #fff1e8;
-  --danger: #dc2626;
-  --kind: #2563eb;
-  --kind-soft: #e8f0ff;
-  --minikube: #9333ea;
-  --minikube-soft: #f4ebff;
-  --host-soft: #e7f7f7;
+  --bg: #f4f5f3;
+  --surface: #fbfbf9;
+  --ink: #1f2a26;
+  --muted: #5f6b66;
+  --line: #dfe5df;
+  --accent: #ff7a1a;
+  --accent-ink: #c2570c;
+  --accent-2: #5aa58a;
+  --accent-soft: #fff0e3;
+  --ok: #3f8a6e;
+  --ok-soft: #e8f1ea;
+  --warn: #c2570c;
+  --warn-soft: #fff1e3;
+  --danger: #c8372d;
+  --kind: #4f6fa0;
+  --kind-soft: #e9eef6;
+  --minikube: #8a6a2f;
+  --minikube-soft: #f6eedd;
+  --host-soft: #e8f1ea;
+  --serif: ui-serif, "New York", Georgia, serif;
   --radius: 12px;
-  --shadow: 0 1px 2px rgba(31, 36, 64, 0.06), 0 8px 24px rgba(31, 36, 64, 0.06);
+  --shadow: none;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
   --tap: 30px;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
@@ -81,6 +83,7 @@ input {
   position: sticky;
   top: 0;
   z-index: 20;
+  padding-bottom: 18px;
   -webkit-app-region: drag;
   user-select: none;
 }
@@ -91,7 +94,17 @@ input {
 }
 
 .logo {
-  border-radius: 8px;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 10px;
   pointer-events: none;
 }
 
@@ -103,7 +116,9 @@ input {
 }
 
 .brand strong {
-  font-size: 14px;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -162,7 +177,7 @@ input {
 
 .tab-on {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .content {
@@ -232,7 +247,8 @@ input {
 }
 
 .panel-head h2 {
-  font-size: 13px;
+  font-family: var(--serif);
+  font-size: 15px;
   margin: 0;
   font-weight: 600;
   overflow: hidden;
@@ -365,7 +381,7 @@ input {
 
 .chip-on {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-ink);
   background: var(--accent-soft);
 }
 
@@ -478,7 +494,7 @@ input {
 
 .badge-host {
   background: var(--host-soft);
-  color: var(--accent-2);
+  color: var(--ok);
 }
 
 .badge-kind {
@@ -508,7 +524,7 @@ input {
 
 .badge-accent {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .source-cell {
@@ -543,7 +559,7 @@ input {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+  background: var(--accent);
   color: #fff;
   border: 0;
 }
@@ -696,6 +712,11 @@ input {
 .mode-on {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.mode-title {
+  font-family: var(--serif);
+  font-size: 15px;
 }
 
 .mode-title {
