@@ -1,4 +1,5 @@
 import { MODES, type Mode } from "../../../../../contract/types";
+import { PixelIcon } from "../../../components/PixelIcon";
 import { Panel } from "../../panels/Panel";
 import { useMode, useSetMode } from "../hooks";
 
@@ -16,6 +17,7 @@ export function SettingsView() {
         {MODES.map((m) => (
           <label key={m} className={`mode ${data === m ? "mode-on" : ""}`}>
             <input type="radio" name="mode" checked={data === m} onChange={() => setMode.mutate(m)} />
+            <PixelIcon name={m} />
             <span className="mode-title">{m}</span>
             <span className="muted">{ABOUT[m]}</span>
           </label>

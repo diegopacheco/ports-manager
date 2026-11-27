@@ -80,9 +80,6 @@ input {
   padding: 10px 14px;
   background: #dfe7ee no-repeat left top / auto 96px;
   image-rendering: pixelated;
-  position: sticky;
-  top: 0;
-  z-index: 20;
   overflow: hidden;
   -webkit-app-region: drag;
   user-select: none;
@@ -139,7 +136,14 @@ input {
   gap: 6px;
 }
 
+.chrome {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
 .tabs {
+  -webkit-app-region: no-drag;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -170,7 +174,15 @@ input {
   color: var(--accent-ink);
 }
 
+.seabed {
+  height: 90px;
+  margin-top: 12px;
+  background: #3f6b91 no-repeat left top / auto 90px;
+  image-rendering: pixelated;
+}
+
 .content {
+  -webkit-app-region: no-drag;
   flex: 1;
   padding: 12px;
   min-width: 0;
@@ -696,13 +708,18 @@ input {
 
 .mode {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
   gap: 2px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px;
   cursor: pointer;
   min-height: var(--tap);
+}
+
+.pixel-icon {
+  grid-row: span 2;
 }
 
 .mode input {

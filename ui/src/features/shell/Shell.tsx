@@ -2,7 +2,9 @@ import { Link, Outlet } from "@tanstack/react-router";
 import { Badge } from "../../components/Badge";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
-import { useHarborBackground } from "../../components/HarborScene";
+import { harborRects, HARBOR } from "../../components/harbor";
+import { usePixelBackground } from "../../components/HarborScene";
+import { OCEAN, oceanRects } from "../../components/ocean";
 import { desktop } from "../../desktop";
 import { useHealth, useScan } from "../catalog/hooks";
 import { DockRail, useDockPadding } from "../panels/DockRail";
@@ -12,9 +14,11 @@ export function Shell() {
   const health = useHealth();
   const scan = useScan();
   const pad = useDockPadding();
-  const harbor = useHarborBackground<HTMLElement>();
+  const harbor = usePixelBackground<HTMLElement>(harborRects, HARBOR.rows);
+  const ocean = usePixelBackground<HTMLElement>(oceanRects, OCEAN.rows);
   return (
     <div className={`app ${pad.left ? "pad-left" : ""} ${pad.right ? "pad-right" : ""}`}>
+      <div className="chrome">
       <header ref={harbor} className="topbar" onDoubleClick={(e) => e.target === e.currentTarget && desktop.toggleMaximize()}>
         <img src="./logo.svg" alt="" className="logo" width={28} height={28} />
         <div className="brand">
@@ -34,9 +38,11 @@ export function Shell() {
           </Link>
         ))}
       </nav>
+      </div>
       <main className="content">
         <Outlet />
       </main>
+      <footer ref={ocean} className="seabed" aria-hidden="true" />
       <DockRail side="left" />
       <DockRail side="right" />
     </div>
