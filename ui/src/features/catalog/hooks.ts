@@ -10,6 +10,7 @@ export const catalogKeys = {
   port: (port: number) => [...catalogKeys.all, "port", port] as const,
   apps: () => [...catalogKeys.all, "apps"] as const,
   app: (name: string) => [...catalogKeys.all, "app", name] as const,
+  project: (name: string) => [...catalogKeys.all, "project", name] as const,
   history: (limit: number) => [...catalogKeys.all, "history", limit] as const,
   registry: () => [...catalogKeys.all, "registry"] as const,
   clusters: () => [...catalogKeys.all, "clusters"] as const,
@@ -26,6 +27,11 @@ export const usePorts = () => useQuery({ queryKey: catalogKeys.ports(), queryFn:
 export const usePort = (port: number) => useQuery({ queryKey: catalogKeys.port(port), queryFn: () => catalogApi.port(port), ...live });
 export const useApps = () => useQuery({ queryKey: catalogKeys.apps(), queryFn: catalogApi.apps, ...live });
 export const useApp = (name: string) => useQuery({ queryKey: catalogKeys.app(name), queryFn: () => catalogApi.app(name), ...live });
+export const useProject = (name: string) => useQuery({ queryKey: catalogKeys.project(name), queryFn: () => catalogApi.project(name, false), staleTime: 30_000 });
+export const useRediscover = (name: string) => {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: () => catalogApi.project(name, true), onSuccess: (data) => client.setQueryData(catalogKeys.project(name), data) });
+};
 export const useHistory = (limit: number) => useQuery({ queryKey: catalogKeys.history(limit), queryFn: () => catalogApi.history(limit), ...live });
 export const useRegistry = () => useQuery({ queryKey: catalogKeys.registry(), queryFn: catalogApi.registry, ...live });
 export const useClusters = () => useQuery({ queryKey: catalogKeys.clusters(), queryFn: catalogApi.clusters, refetchInterval: config.clusterPollMs });

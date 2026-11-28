@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, Tray } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, shell, Tray } from "electron";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,7 +81,10 @@ function createWindow(): BrowserWindow {
   w.on("blur", () => {
     if (booted && !w.webContents.isDevToolsOpened()) w.hide();
   });
-  w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  w.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("https://")) void shell.openExternal(url);
+    return { action: "deny" };
+  });
   return w;
 }
 

@@ -11,7 +11,7 @@ function fakeApi(over: Partial<Api> = {}): { api: Api; killed: { port: number; f
   const killed: { port: number; force: boolean }[] = [];
   const fail = () => Promise.reject(new Error("not used"));
   const api: Api = {
-    health: fail, ports: async () => [listener], port: async () => info, apps: fail, app: fail,
+    health: fail, ports: async () => [listener], port: async () => info, apps: fail, app: fail, project: fail,
     next: async (app) => ({ port: 3001, app }), register: fail, release: fail, setProductionPort: fail,
     appPort: async (app) => ({ app, port: 3001, productionPort: 8080 }),
     kill: async (port, force) => {

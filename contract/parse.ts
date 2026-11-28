@@ -3,6 +3,7 @@ import {
   ENGINES,
   EVENT_KINDS,
   MODES,
+  PROJECT_FOUND_BY,
   REGISTRY_KINDS,
   SOURCES,
   type AppInfo,
@@ -25,6 +26,9 @@ import {
   type Listener,
   type Mode,
   type PortInfo,
+  type ProjectCommit,
+  type ProjectInfo,
+  type ProjectRepo,
   type RegistryEntry,
   type Reservation,
   type Sighting,
@@ -195,6 +199,36 @@ export function parseAppInfo(v: unknown): AppInfo {
     live: list(o["live"], parseListener),
     registry: list(o["registry"], parseRegistryEntry),
     sightings: list(o["sightings"], parseSighting),
+  };
+}
+
+function parseProjectCommit(v: unknown): ProjectCommit {
+  const o = obj(v, "commit");
+  return { hash: str(o, "hash"), subject: str(o, "subject"), date: str(o, "date") };
+}
+
+function parseProjectRepo(v: unknown): ProjectRepo {
+  const o = obj(v, "repo");
+  return { root: str(o, "root"), url: optStr(o, "url"), branch: optStr(o, "branch"), commit: o["commit"] === null || o["commit"] === undefined ? null : parseProjectCommit(o["commit"]) };
+}
+
+const strings = (v: unknown): readonly string[] => list(v, (s) => {
+  if (typeof s !== "string") throw new ContractError("expected a string");
+  return s;
+});
+
+export function parseProjectInfo(v: unknown): ProjectInfo {
+  const o = obj(v, "project info");
+  const foundBy = optStr(o, "foundBy");
+  return {
+    app: str(o, "app"),
+    ports: list(o["ports"], (p) => parsePortNumber(p)),
+    path: optStr(o, "path"),
+    foundBy: foundBy === null ? null : oneOf(PROJECT_FOUND_BY, foundBy, "foundBy"),
+    stack: strings(o["stack"]),
+    description: optStr(o, "description"),
+    scripts: strings(o["scripts"]),
+    repo: o["repo"] === null || o["repo"] === undefined ? null : parseProjectRepo(o["repo"]),
   };
 }
 

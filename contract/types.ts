@@ -93,6 +93,24 @@ export type KillResult = { readonly port: number; readonly pids: readonly number
 
 export type Reservation = { readonly port: number; readonly app: string };
 
+export const PROJECT_FOUND_BY = ["process", "remembered", "search"] as const;
+export type ProjectFoundBy = (typeof PROJECT_FOUND_BY)[number];
+
+export type ProjectCommit = { readonly hash: string; readonly subject: string; readonly date: string };
+
+export type ProjectRepo = { readonly root: string; readonly url: string | null; readonly branch: string | null; readonly commit: ProjectCommit | null };
+
+export type ProjectInfo = {
+  readonly app: string;
+  readonly ports: readonly number[];
+  readonly path: string | null;
+  readonly foundBy: ProjectFoundBy | null;
+  readonly stack: readonly string[];
+  readonly description: string | null;
+  readonly scripts: readonly string[];
+  readonly repo: ProjectRepo | null;
+};
+
 export type AppPort = { readonly app: string; readonly port: number; readonly productionPort: number };
 
 export const ENGINES = ["podman", "docker"] as const;

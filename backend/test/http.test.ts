@@ -7,10 +7,11 @@ import { silentLogger } from "../src/logger";
 import { harness, hostListener } from "./fakes";
 
 const noStatics = async () => null;
+const noProjects = { project: async (app: string) => ({ app, ports: [], path: null, foundBy: null, stack: [], description: null, scripts: [], repo: null }) };
 
 async function call(h: ReturnType<typeof harness>, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
   const containers = createContainerService({ engines: { scan: async () => [], inspect: async () => null, stop: async () => {}, removeImage: async () => {} }, store: openContainerStore(openDatabase(":memory:")), clock: { now: () => "t" }, logger: silentLogger });
-  const handler = createHandler(h.catalog, containers, silentLogger, noStatics);
+  const handler = createHandler(h.catalog, containers, noProjects, silentLogger, noStatics);
   return handler(new Request(`http://x${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }));
 }
 

@@ -7,6 +7,7 @@ export type Config = {
   readonly port: number;
   readonly dbPath: string;
   readonly uiDir: string | null;
+  readonly projectRoots: readonly string[];
   readonly rangeFrom: number;
   readonly rangeTo: number;
   readonly hostScanMs: number;
@@ -32,6 +33,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>> = B
     port: int(env, "PM_PORT", 4747, 65535),
     dbPath: env["PM_DB"] || join(homedir(), ".ports-manager", "catalog.db"),
     uiDir: env["PM_UI_DIR"] || null,
+    projectRoots: (env["PM_PROJECT_ROOTS"] || join(homedir(), "git")).split(":").filter((r) => r !== ""),
     rangeFrom,
     rangeTo,
     hostScanMs: int(env, "PM_HOST_SCAN_MS", 3000, 3_600_000),

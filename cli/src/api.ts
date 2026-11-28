@@ -12,13 +12,14 @@ import {
   parseListeners,
   parseModeBody,
   parsePortInfo,
+  parseProjectInfo,
   parseRegistry,
   parseRegistryEntry,
   parseReservation,
 } from "../../contract/parse";
 import type { Container, ContainerDetail, ContainerHistory, Containers, Engine } from "../../contract/types";
 import { parseContainer } from "../../contract/parse";
-import type { AppInfo, AppPort, AppSummary, ClusterStatus, Health, History, KillResult, Listener, Mode, PortInfo, RegistryEntry, Reservation, Source } from "../../contract/types";
+import type { AppInfo, AppPort, AppSummary, ClusterStatus, Health, History, KillResult, Listener, Mode, PortInfo, ProjectInfo, RegistryEntry, Reservation, Source } from "../../contract/types";
 
 export class ApiError extends Error {
   constructor(
@@ -37,6 +38,7 @@ export type Api = {
   readonly port: (port: number) => Promise<PortInfo>;
   readonly apps: () => Promise<readonly AppSummary[]>;
   readonly app: (name: string) => Promise<AppInfo>;
+  readonly project: (name: string, refresh: boolean) => Promise<ProjectInfo>;
   readonly next: (app: string, from: number | null, to: number | null, productionPort: number | null) => Promise<Reservation>;
   readonly register: (app: string, port: number, productionPort: number | null) => Promise<RegistryEntry>;
   readonly setProductionPort: (port: number, productionPort: number) => Promise<RegistryEntry>;
@@ -91,6 +93,7 @@ export function createHttpApi(baseUrl: string): Api {
     port: (port) => request("GET", `/v1/ports/${port}`, parsePortInfo),
     apps: () => request("GET", "/v1/apps", parseApps),
     app: (name) => request("GET", `/v1/apps/${encodeURIComponent(name)}`, parseAppInfo),
+    project: (name, refresh) => request("GET", `/v1/apps/${encodeURIComponent(name)}/project${refresh ? "?refresh=1" : ""}`, parseProjectInfo),
     next: (app, from, to, productionPort) =>
       request("POST", "/v1/ports/next", parseReservation, { app, ...(from === null ? {} : { from }), ...(to === null ? {} : { to }), ...(productionPort === null ? {} : { productionPort }) }),
     register: (app, port, productionPort) => request("POST", "/v1/registry", parseRegistryEntry, { app, port, ...(productionPort === null ? {} : { productionPort }) }),

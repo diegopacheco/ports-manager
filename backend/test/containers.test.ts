@@ -92,7 +92,7 @@ describe("container actions", () => {
 
   test("http rejects image refs that could be read as command flags", async () => {
     const h = setup();
-    const handler = createHandler(harness().catalog, h.service, silentLogger, async () => null);
+    const handler = createHandler(harness().catalog, h.service, { project: async () => { throw new Error("unused"); } }, silentLogger, async () => null);
     const res = await handler(new Request("http://x/v1/images/podman/delete", { method: "POST", body: JSON.stringify({ image: "--all" }) }));
     expect(res.status).toBe(400);
     expect(h.calls).toEqual([]);

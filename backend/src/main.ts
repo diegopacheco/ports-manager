@@ -13,6 +13,7 @@ import { bindProbe } from "./probe";
 import { bunRunner } from "./scanners/command";
 import { createHostScanner } from "./scanners/host";
 import { createKubeScanner } from "./scanners/kube";
+import { createProjects } from "./projects/service";
 
 const config = loadConfig();
 const logger = createLogger(config.appName);
@@ -48,7 +49,9 @@ function every(ms: number, task: () => Promise<void>, name: string): void {
 
 const containers = createContainerService({ engines: createContainerEngines(bunRunner), store: openContainerStore(db), clock: systemClock, logger });
 
-const server = Bun.serve({ hostname: config.host, port: config.port, fetch: createHandler(catalog, containers, logger, createStaticFiles(config.uiDir)) });
+const projects = createProjects({ runner: bunRunner, roots: config.projectRoots, memory: store, app: catalog.app, clock: systemClock });
+
+const server = Bun.serve({ hostname: config.host, port: config.port, fetch: createHandler(catalog, containers, projects, logger, createStaticFiles(config.uiDir)) });
 logger.info("api started", { url: `http://${config.host}:${server.port}/v1`, db: config.dbPath });
 every(config.hostScanMs, catalog.refreshHost, "host");
 every(config.clusterScanMs, catalog.refreshClusters, "cluster");

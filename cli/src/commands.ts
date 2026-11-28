@@ -18,6 +18,7 @@ usage: pmctl <command> [args] [--json]
   port <port>                     who uses a port, registry entry and history
   apps                            every app in the catalog
   app <name>                      ports and history of one app
+  project <app> [--refresh]       project folder, stack, git repo and scripts of an app
   next <app> [--from N] [--to N] [--prod-port N]
                                   reserve the next free port for an app
   register <app> <port> [--prod-port N]
@@ -88,6 +89,25 @@ async function dispatch(args: Args, api: Api, io: Io): Promise<number> {
     case "app": {
       const info = await api.app(parseAppName(required(args, 1, "name")));
       show(info, () => [`app ${info.app}`, "", listenersTable(info.live), "", registryTable(info.registry), "", sightingsTable(info.sightings)].join("\n"));
+      return 0;
+    }
+    case "project": {
+      const p = await api.project(parseAppName(required(args, 1, "app")), args.flags.has("refresh"));
+      show(p, () =>
+        p.path === null
+          ? `no project folder found for ${p.app}`
+          : [
+              `app          ${p.app}`,
+              `path         ${p.path} (${p.foundBy})`,
+              `stack        ${p.stack.join(", ") || "-"}`,
+              `repo         ${p.repo?.url ?? p.repo?.root ?? "-"}`,
+              `branch       ${p.repo?.branch ?? "-"}`,
+              `last commit  ${p.repo?.commit ? `${p.repo.commit.hash} ${p.repo.commit.subject}` : "-"}`,
+              `scripts      ${p.scripts.join(", ") || "-"}`,
+              `ports        ${p.ports.join(", ") || "-"}`,
+              `about        ${p.description ?? "-"}`,
+            ].join("\n"),
+      );
       return 0;
     }
     case "next": {

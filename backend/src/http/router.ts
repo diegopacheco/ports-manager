@@ -4,6 +4,7 @@ import type { Catalog, Range } from "../catalog/service";
 import type { ContainerService } from "../containers/service";
 import { DomainError, httpStatus } from "../errors";
 import type { Logger } from "../logger";
+import type { Projects } from "../projects/service";
 import { appPortTsv, listenersTsv, reservationTsv } from "./tsv";
 
 export const CORRELATION_HEADER = "X-Correlation-Id";
@@ -50,7 +51,7 @@ function param(ctx: Ctx, i: number): string {
   return decodeURIComponent(ctx.params[i] ?? "");
 }
 
-export function createRoutes(catalog: Catalog, containers: ContainerService): readonly Route[] {
+export function createRoutes(catalog: Catalog, containers: ContainerService, projects: Projects): readonly Route[] {
   return [
     { method: "GET", pattern: /^\/v1\/containers$/, handler: () => json(containers.list()) },
     { method: "GET", pattern: /^\/v1\/containers\/history$/, handler: ({ url }) => json(containers.history(limit(url))) },
@@ -127,6 +128,11 @@ export function createRoutes(catalog: Catalog, containers: ContainerService): re
         return wantsTsv(ctx.url) ? tsv(appPortTsv(a)) : json(a);
       },
     },
+    {
+      method: "GET",
+      pattern: /^\/v1\/apps\/([^/]+)\/project$/,
+      handler: async (ctx) => json(await projects.project(parseAppName(param(ctx, 0)), ctx.url.searchParams.get("refresh") === "1")),
+    },
     { method: "GET", pattern: /^\/v1\/history$/, handler: ({ url }) => json(catalog.history(limit(url))) },
     { method: "GET", pattern: /^\/v1\/registry$/, handler: () => json(catalog.registry()) },
     {
@@ -192,8 +198,8 @@ export function createStaticFiles(dir: string | null): StaticFiles {
   };
 }
 
-export function createHandler(catalog: Catalog, containers: ContainerService, logger: Logger, statics: StaticFiles) {
-  const routes = createRoutes(catalog, containers);
+export function createHandler(catalog: Catalog, containers: ContainerService, projects: Projects, logger: Logger, statics: StaticFiles) {
+  const routes = createRoutes(catalog, containers, projects);
   return async (req: Request): Promise<Response> => {
     const url = new URL(req.url);
     const correlationId = req.headers.get(CORRELATION_HEADER) || crypto.randomUUID();

@@ -8,6 +8,7 @@ import { SearchBox } from "../../../components/SearchBox";
 import { filterByText } from "../filter";
 import { Panel } from "../../panels/Panel";
 import { useNextPort, useRegister, useRegistry, useRelease, useSetProductionPort } from "../hooks";
+import { AppDetail } from "./AppDetail";
 import { registryColumns } from "./columns";
 import { createColumnHelper } from "@tanstack/react-table";
 import type { RegistryEntry } from "../../../../../contract/types";
@@ -151,6 +152,7 @@ export function RegistryView() {
   const release = useRelease();
   const [editing, setEditing] = useState<RegistryEntry | null>(null);
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(() => filterByText(data ?? [], query, (r) => [r.port, r.app, r.kind, r.productionPort]), [data, query]);
   const columns = useMemo(
     () =>
@@ -160,7 +162,7 @@ export function RegistryView() {
           id: "actions",
           header: "",
           cell: (c) => (
-            <span className="row-actions">
+            <span className="row-actions" onClick={(e) => e.stopPropagation()}>
               <IconButton icon="production" label="Set production port" onClick={() => setEditing(c.row.original)} />
               <IconButton icon="release" label="Release port" onClick={() => release.mutate(c.row.original.port)} />
             </span>
@@ -185,8 +187,9 @@ export function RegistryView() {
         </div>
         {error && <p className="error">{error.message}</p>}
         {release.error && <p className="error">{release.error.message}</p>}
-        <DataTable columns={columns} data={rows} rowKey={(r) => String(r.port)} empty={query ? "No registered ports match." : "No registered or reserved ports."} />
+        <DataTable columns={columns} data={rows} rowKey={(r) => String(r.port)} empty={query ? "No registered ports match." : "No registered or reserved ports."} onRowClick={(r) => setOpen(r.app)} />
       </Panel>
+      {open !== null && <AppDetail name={open} onClose={() => setOpen(null)} />}
       {editing !== null && <ProductionPortDialog entry={editing} onClose={() => setEditing(null)} />}
     </div>
   );

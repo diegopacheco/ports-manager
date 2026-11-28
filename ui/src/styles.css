@@ -86,7 +86,10 @@ input {
 }
 
 .topbar button,
-.topbar a {
+.topbar a,
+.topbar-tools,
+.tabs,
+.tab {
   -webkit-app-region: no-drag;
 }
 

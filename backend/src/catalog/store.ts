@@ -15,6 +15,9 @@ export type Store = {
   readonly events: (limit: number) => readonly HistoryEvent[];
   readonly getSetting: (key: string) => string | null;
   readonly setSetting: (key: string, value: string) => void;
+  readonly projectPath: (app: string) => string | null;
+  readonly putProjectPath: (app: string, path: string, at: string) => void;
+  readonly deleteProjectPath: (app: string) => void;
 };
 
 const SCHEMA = [
@@ -22,6 +25,7 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS sightings (key TEXT PRIMARY KEY, port INTEGER NOT NULL, app TEXT NOT NULL, process TEXT NOT NULL, source TEXT NOT NULL, cluster TEXT, namespace TEXT, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, live INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, port INTEGER NOT NULL, app TEXT NOT NULL, source TEXT NOT NULL, cluster TEXT, event TEXT NOT NULL, at TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS project_paths (app TEXT PRIMARY KEY, path TEXT NOT NULL, found_at TEXT NOT NULL)",
 ];
 
 type RegistryRow = { port: number; app: string; kind: RegistryKind; created_at: string; production_port: number };
@@ -66,6 +70,9 @@ export function openStore(db: Database): Store {
     events: db.query<EventRow, [number]>("SELECT * FROM events ORDER BY id DESC LIMIT ?"),
     getSetting: db.query<{ value: string }, [string]>("SELECT value FROM settings WHERE key = ?"),
     setSetting: db.query("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)"),
+    projectPath: db.query<{ path: string }, [string]>("SELECT path FROM project_paths WHERE app = ?"),
+    putProjectPath: db.query("INSERT OR REPLACE INTO project_paths (app, path, found_at) VALUES (?, ?, ?)"),
+    deleteProjectPath: db.query("DELETE FROM project_paths WHERE app = ?"),
   };
   return {
     registry: () => q.registry.all().map(toRegistry),
@@ -91,6 +98,13 @@ export function openStore(db: Database): Store {
     getSetting: (key) => q.getSetting.get(key)?.value ?? null,
     setSetting: (key, value) => {
       q.setSetting.run(key, value);
+    },
+    projectPath: (app) => q.projectPath.get(app)?.path ?? null,
+    putProjectPath: (app, path, at) => {
+      q.putProjectPath.run(app, path, at);
+    },
+    deleteProjectPath: (app) => {
+      q.deleteProjectPath.run(app);
     },
   };
 }
