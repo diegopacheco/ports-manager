@@ -11,6 +11,12 @@ export function filterListeners(list: readonly Listener[], query: string, source
   });
 }
 
+export function filterByText<T>(list: readonly T[], query: string, fields: (item: T) => readonly (string | number | null)[]): readonly T[] {
+  const q = query.trim().toLowerCase();
+  if (q === "") return list;
+  return list.filter((item) => fields(item).some((v) => v !== null && String(v).toLowerCase().includes(q)));
+}
+
 export function canKill(l: Listener): boolean {
   return l.source === "host" && l.pid !== null;
 }

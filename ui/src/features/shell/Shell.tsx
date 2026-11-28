@@ -39,10 +39,12 @@ export function Shell() {
         ))}
       </nav>
       </div>
-      <main className="content">
-        <Outlet />
-      </main>
-      <footer ref={ocean} className="seabed" aria-hidden="true" />
+      <div className="scroller">
+        <main className="content">
+          <Outlet />
+        </main>
+        <footer ref={ocean} className="seabed" aria-hidden="true" />
+      </div>
       <DockRail side="left" />
       <DockRail side="right" />
     </div>

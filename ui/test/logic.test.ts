@@ -2,10 +2,34 @@ import { describe, expect, test } from "bun:test";
 import { ContractError, parseOptionalPort } from "../../contract/parse";
 import type { Listener } from "../../contract/types";
 import { HARBOR, harborRects } from "../src/components/harbor";
-import { canKill, countBySource, filterListeners } from "../src/features/catalog/filter";
+import { canKill, countBySource, filterByText, filterListeners } from "../src/features/catalog/filter";
 import { dockedOn, hidePanel, loadPanels, restorePanel, sideOf } from "../src/features/panels/state";
 
 const l = (over: Partial<Listener>): Listener => ({ port: 3000, protocol: "tcp", address: "*", pid: 1, process: "node", app: "shop", source: "host", cluster: null, namespace: null, ...over });
+
+describe("tab search", () => {
+  const apps = [
+    { app: "billing", ports: [8080], cluster: null },
+    { app: "storefront", ports: [3000], cluster: "dev" },
+  ];
+  const fields = (a: (typeof apps)[number]) => [a.app, ...a.ports, a.cluster];
+
+  test("a port typed as text finds the row that owns it, because people search registry and history by port number", () => {
+    expect(filterByText(apps, "808", fields).map((a) => a.app)).toEqual(["billing"]);
+  });
+
+  test("search ignores case and surrounding spaces so a pasted name still matches", () => {
+    expect(filterByText(apps, "  STORE ", fields).map((a) => a.app)).toEqual(["storefront"]);
+  });
+
+  test("null fields never match the text null, so rows without a cluster are not found by typing null", () => {
+    expect(filterByText(apps, "null", fields)).toEqual([]);
+  });
+
+  test("an empty query keeps every row, so clearing the box restores the full list", () => {
+    expect(filterByText(apps, "", fields)).toBe(apps);
+  });
+});
 
 describe("port filtering", () => {
   const list = [l({}), l({ port: 30080, app: "web", source: "kind", cluster: "dev", namespace: "shop", pid: null, process: "svc/NodePort" }), l({ port: 5432, app: "postgres", process: "postgres" })];

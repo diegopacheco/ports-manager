@@ -1,9 +1,11 @@
 import { createColumnHelper } from "@tanstack/react-table";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { AppSummary } from "../../../../../contract/types";
 import { Badge } from "../../../components/Badge";
+import { SearchBox } from "../../../components/SearchBox";
 import { DataTable, features } from "../../../components/DataTable";
 import { Panel } from "../../panels/Panel";
+import { filterByText } from "../filter";
 import { useApps } from "../hooks";
 import { AppDetail } from "./AppDetail";
 
@@ -18,11 +20,16 @@ const columns = helper.columns([
 export function AppsView() {
   const { data, error } = useApps();
   const [open, setOpen] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const rows = useMemo(() => filterByText(data ?? [], query, (a) => [a.app, ...a.ports, ...a.sources, a.live ? "running" : "stopped"]), [data, query]);
   return (
     <>
-      <Panel id="apps" title={`Apps (${data?.length ?? 0})`}>
+      <Panel id="apps" title={`Apps (${rows.length} of ${data?.length ?? 0})`}>
+        <div className="toolbar">
+          <SearchBox value={query} onChange={setQuery} placeholder="Filter by app, port, source, status" label="Filter apps" />
+        </div>
         {error && <p className="error">{error.message}</p>}
-        <DataTable columns={columns} data={data ?? []} rowKey={(a) => a.app} empty="No apps cataloged yet." onRowClick={(a) => setOpen(a.app)} />
+        <DataTable columns={columns} data={rows} rowKey={(a) => a.app} empty={query ? "No apps match." : "No apps cataloged yet."} onRowClick={(a) => setOpen(a.app)} />
       </Panel>
       {open !== null && <AppDetail name={open} onClose={() => setOpen(null)} />}
     </>

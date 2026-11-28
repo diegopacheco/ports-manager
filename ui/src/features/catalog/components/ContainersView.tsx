@@ -6,6 +6,8 @@ import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { DataTable, features } from "../../../components/DataTable";
 import { IconButton } from "../../../components/IconButton";
 import { Modal } from "../../../components/Modal";
+import { SearchBox } from "../../../components/SearchBox";
+import { filterByText } from "../filter";
 import { Panel } from "../../panels/Panel";
 import { time } from "../format";
 import { useContainer, useContainerHistory, useContainers, useDeleteImage, useStopContainer } from "../hooks";
@@ -100,6 +102,7 @@ export function ContainersView() {
   const { data, error } = useContainers();
   const history = useContainerHistory(200);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [query, setQuery] = useState("");
   const columns = useMemo(
     () =>
       helper.columns([
@@ -122,24 +125,30 @@ export function ContainersView() {
       ]),
     [],
   );
-  const list = data?.containers ?? [];
+  const all = data?.containers ?? [];
+  const list = useMemo(() => filterByText(all, query, (c) => [c.name, c.image, c.state, c.engine, c.id, portsText(c)]), [all, query]);
+  const events = useMemo(() => filterByText(history.data?.events ?? [], query, (e) => [e.name, e.image, e.event, e.engine, e.containerId]), [history.data, query]);
+  const seen = useMemo(() => filterByText(history.data?.containers ?? [], query, (s) => [s.name, s.image, s.state, s.engine, s.containerId]), [history.data, query]);
   const down = (data?.engines ?? []).filter((e) => !e.available);
   return (
     <div className="stack">
-      <Panel id="containers" title={`Containers (${list.filter((c) => c.running).length} running of ${list.length})`}>
+      <div className="toolbar">
+        <SearchBox value={query} onChange={setQuery} placeholder="Filter by name, image, state, engine, port" label="Filter containers" />
+      </div>
+      <Panel id="containers" title={`Containers (${all.filter((c) => c.running).length} running of ${all.length}${query ? `, ${list.length} match` : ""})`}>
         {error && <p className="error">{error.message}</p>}
         {down.map((e) => (
           <p key={e.engine} className="error">
             {e.engine}: {e.error}
           </p>
         ))}
-        <DataTable columns={columns} data={list} rowKey={(c) => `${c.engine}:${c.id}`} empty="No containers found." onRowClick={(c) => setDialog({ kind: "detail", target: c })} />
+        <DataTable columns={columns} data={list} rowKey={(c) => `${c.engine}:${c.id}`} empty={query ? "No containers match." : "No containers found."} onRowClick={(c) => setDialog({ kind: "detail", target: c })} />
       </Panel>
       <Panel id="container-history" title="Container history">
-        <DataTable columns={eventColumns} data={history.data?.events ?? []} rowKey={(e) => String(e.id)} empty="No container events yet." />
+        <DataTable columns={eventColumns} data={events} rowKey={(e) => String(e.id)} empty={query ? "No container events match." : "No container events yet."} />
       </Panel>
-      <Panel id="container-seen" title={`Every container ever seen (${history.data?.containers.length ?? 0})`}>
-        <DataTable columns={sightingColumns} data={history.data?.containers ?? []} rowKey={(s) => s.key} empty="Nothing seen yet." />
+      <Panel id="container-seen" title={`Every container ever seen (${seen.length} of ${history.data?.containers.length ?? 0})`}>
+        <DataTable columns={sightingColumns} data={seen} rowKey={(s) => s.key} empty="Nothing seen yet." />
       </Panel>
       {dialog?.kind === "detail" && <ContainerDetail target={dialog.target} onClose={() => setDialog(null)} />}
       {dialog?.kind === "stop" && <StopDialog target={dialog.target} onClose={() => setDialog(null)} />}

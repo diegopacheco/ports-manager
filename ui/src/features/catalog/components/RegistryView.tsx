@@ -4,6 +4,8 @@ import { ContractError, parseAppName, parseOptionalPort, parsePortNumber } from 
 import { DataTable } from "../../../components/DataTable";
 import { IconButton } from "../../../components/IconButton";
 import { Modal } from "../../../components/Modal";
+import { SearchBox } from "../../../components/SearchBox";
+import { filterByText } from "../filter";
 import { Panel } from "../../panels/Panel";
 import { useNextPort, useRegister, useRegistry, useRelease, useSetProductionPort } from "../hooks";
 import { registryColumns } from "./columns";
@@ -148,6 +150,8 @@ export function RegistryView() {
   const { data, error } = useRegistry();
   const release = useRelease();
   const [editing, setEditing] = useState<RegistryEntry | null>(null);
+  const [query, setQuery] = useState("");
+  const rows = useMemo(() => filterByText(data ?? [], query, (r) => [r.port, r.app, r.kind, r.productionPort]), [data, query]);
   const columns = useMemo(
     () =>
       helper.columns([
@@ -175,10 +179,13 @@ export function RegistryView() {
           <RegisterForm />
         </Panel>
       </div>
-      <Panel id="registry" title={`Registry (${data?.length ?? 0})`}>
+      <Panel id="registry" title={`Registry (${rows.length} of ${data?.length ?? 0})`}>
+        <div className="toolbar">
+          <SearchBox value={query} onChange={setQuery} placeholder="Filter by port, app, kind, production port" label="Filter registry" />
+        </div>
         {error && <p className="error">{error.message}</p>}
         {release.error && <p className="error">{release.error.message}</p>}
-        <DataTable columns={columns} data={data ?? []} rowKey={(r) => String(r.port)} empty="No registered or reserved ports." />
+        <DataTable columns={columns} data={rows} rowKey={(r) => String(r.port)} empty={query ? "No registered ports match." : "No registered or reserved ports."} />
       </Panel>
       {editing !== null && <ProductionPortDialog entry={editing} onClose={() => setEditing(null)} />}
     </div>
